@@ -1,4 +1,5 @@
 from functools import lru_cache
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,6 +24,12 @@ class Settings(BaseSettings):
     UPLOAD_DIR: str = "uploads"
     REPORTS_DIR: str = "reports"
     MAX_UPLOAD_SIZE_MB: int = 20
+
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def _sqlalchemy_scheme(cls, value: str) -> str:
+        # Hosted Postgres (e.g. Render, Heroku) may hand out postgres:// URLs, which SQLAlchemy 2 rejects.
+        return "postgresql://" + value[len("postgres://"):] if value.startswith("postgres://") else value
 
 
 @lru_cache
