@@ -159,3 +159,23 @@ def test_verdict_follows_the_validated_health_score(client, auth_headers, seed):
         prediction = client.post(f"/api/predict/{seed(profile)}", headers=auth_headers).json()
         assert prediction["health_class"] == expected
         assert prediction["model_used"] == "health_score"
+
+
+def test_chat_history_limit_returns_the_latest_messages_oldest_first(client, auth_headers):
+    import uuid as _uuid
+    from app.models.chat_message import ChatMessage
+    import datetime as _dt
+    from app.services.chat_service import get_history
+    from tests.conftest import TestingSessionLocal
+
+    cid = _uuid.UUID(_company(client, auth_headers))
+    db = TestingSessionLocal()
+    try:
+        for i in range(5):
+            # explicit times: SQLite's now() has one-second resolution, so these would tie
+            db.add(ChatMessage(company_id=cid, role="user", content=f"m{i}", created_at=_dt.datetime(2026, 1, 1, 0, 0, i)))
+            db.commit()
+        assert [m.content for m in get_history(db, cid, limit=2)] == ["m3", "m4"]
+        assert [m.content for m in get_history(db, cid)] == [f"m{i}" for i in range(5)]
+    finally:
+        db.close()

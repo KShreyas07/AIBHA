@@ -76,10 +76,6 @@ def _get_client() -> OpenAI | None:
     return OpenAI(api_key=settings.OPENAI_API_KEY)
 
 
-def is_llm_available() -> bool:
-    return bool(settings.OPENAI_API_KEY)
-
-
 def generate_recommendations_llm(context: dict) -> list[dict] | None:
     client = _get_client()
     if client is None:

@@ -99,9 +99,14 @@ def process_upload_by_id(upload_id: uuid.UUID) -> None:
         db.close()
 
 
-def recompute_engineered_features(db: Session, company_id) -> pd.DataFrame:
-    """Recompute revenue growth / margins / ratios across a company's full financial
-    history whenever new data lands, since growth-rate features depend on prior periods."""
+RATIO_FIELDS = [
+    "revenue_growth_pct", "profit_margin_pct", "operating_margin_pct", "cash_ratio",
+    "current_ratio", "debt_ratio", "inventory_turnover", "customer_growth_rate",
+]
+
+
+def _load_financials(db: Session, company_id, fields: list[str]) -> tuple[list[FinancialData], pd.DataFrame]:
+    """A company's rows oldest first, and the same rows as a DataFrame of `fields` (unknown values as NaN)."""
     records = (
         db.query(FinancialData)
         .filter(FinancialData.company_id == company_id)
@@ -109,21 +114,28 @@ def recompute_engineered_features(db: Session, company_id) -> pd.DataFrame:
         .all()
     )
     if not records:
-        return pd.DataFrame()
-
+        return records, pd.DataFrame()
     df = pd.DataFrame([
-        {"period": r.period, **{f: (float(v) if (v := getattr(r, f)) is not None else None) for f in UPSERT_FIELDS}}
+        {"period": r.period, **{f: (float(v) if (v := getattr(r, f)) is not None else None) for f in fields}}
         for r in records
     ])
+    # A column the company never uploaded is all None (object dtype); make it numeric NaN like the rest.
+    df[fields] = df[fields].apply(pd.to_numeric)
+    return records, df
+
+
+def recompute_engineered_features(db: Session, company_id) -> pd.DataFrame:
+    """Recompute revenue growth / margins / ratios across a company's full financial
+    history whenever new data lands, since growth-rate features depend on prior periods."""
+    records, df = _load_financials(db, company_id, UPSERT_FIELDS)
+    if not records:
+        return df
+
     df["period"] = pd.to_datetime(df["period"])
     featured = engineer_features(df)
 
-    ratio_fields = [
-        "revenue_growth_pct", "profit_margin_pct", "operating_margin_pct", "cash_ratio",
-        "current_ratio", "debt_ratio", "inventory_turnover", "customer_growth_rate",
-    ]
     for record, (_, row) in zip(records, featured.iterrows()):
-        for field in ratio_fields:
+        for field in RATIO_FIELDS:
             value = row[field]
             setattr(record, field, float(value) if pd.notna(value) else None)
 
@@ -132,23 +144,4 @@ def recompute_engineered_features(db: Session, company_id) -> pd.DataFrame:
 
 
 def get_company_financial_dataframe(db: Session, company_id) -> pd.DataFrame:
-    records = (
-        db.query(FinancialData)
-        .filter(FinancialData.company_id == company_id)
-        .order_by(FinancialData.period)
-        .all()
-    )
-    if not records:
-        return pd.DataFrame()
-
-    all_fields = UPSERT_FIELDS + [
-        "revenue_growth_pct", "profit_margin_pct", "operating_margin_pct", "cash_ratio",
-        "current_ratio", "debt_ratio", "inventory_turnover", "customer_growth_rate",
-    ]
-    df = pd.DataFrame([
-        {"period": r.period, **{f: (float(v) if (v := getattr(r, f)) is not None else None) for f in all_fields}}
-        for r in records
-    ])
-    # A column the company never uploaded is all None (object dtype); make it numeric NaN like the rest.
-    df[all_fields] = df[all_fields].apply(pd.to_numeric)
-    return df
+    return _load_financials(db, company_id, UPSERT_FIELDS + RATIO_FIELDS)[1]

@@ -1,0 +1,4 @@
+# Extra packages for the research studies only (Study A/B compare these against LightGBM).
+# pip install -r requirements.txt -r research/requirements.txt
+xgboost==3.4.1
+catboost==1.2.10

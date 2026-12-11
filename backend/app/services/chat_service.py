@@ -125,13 +125,12 @@ def _build_context(db: Session, company: Company) -> dict | None:
     }
 
 
-def get_history(db: Session, company_id: uuid.UUID) -> list[ChatMessage]:
-    return (
-        db.query(ChatMessage)
-        .filter(ChatMessage.company_id == company_id)
-        .order_by(ChatMessage.created_at)
-        .all()
-    )
+def get_history(db: Session, company_id: uuid.UUID, limit: int | None = None) -> list[ChatMessage]:
+    """Oldest first; with `limit`, only the latest `limit` messages."""
+    query = db.query(ChatMessage).filter(ChatMessage.company_id == company_id)
+    if limit is None:
+        return query.order_by(ChatMessage.created_at).all()
+    return query.order_by(ChatMessage.created_at.desc()).limit(limit).all()[::-1]
 
 
 def clear_history(db: Session, company_id: uuid.UUID) -> None:
@@ -144,11 +143,11 @@ def answer_question(db: Session, company: Company, question: str) -> str:
     if context is None:
         return "I don't have any processed financial data for this company yet. Please upload and process data first."
 
-    history = get_history(db, company.id)
+    history = get_history(db, company.id, limit=HISTORY_LIMIT)
     db.add(ChatMessage(company_id=company.id, role="user", content=question))
     db.commit()
 
-    history_payload = [{"role": m.role, "content": m.content} for m in history[-HISTORY_LIMIT:]]
+    history_payload = [{"role": m.role, "content": m.content} for m in history]
     answer = answer_chat_llm(context, question, history_payload) or _rule_based_answer(context, question)
 
     db.add(ChatMessage(company_id=company.id, role="assistant", content=answer))

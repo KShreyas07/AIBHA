@@ -6,16 +6,11 @@ after comparing RandomForest, XGBoost, LightGBM, and CatBoost on that real data
 (backend/research/train_full_comparison.py, Study A/B; LightGBM won on PR-AUC).
 See backend/app/ml/train_bankruptcy_classifier.py to retrain, and
 backend/research/DATASET.md for the full data provenance and feature-mapping caveats.
-
-This replaces an earlier version that trained on a synthetically generated, rule-labeled
-dataset (kept below as `_SyntheticFallbackClassifier`, used only if the real artifact is
-missing, e.g. a fresh checkout before running the training script).
 """
 import json
 from pathlib import Path
 
 import joblib
-import numpy as np
 import pandas as pd
 
 from app.core.logging import get_logger
@@ -26,16 +21,6 @@ ARTIFACTS_DIR = Path(__file__).parent / "artifacts"
 MODEL_PATH = ARTIFACTS_DIR / "bankruptcy_classifier.joblib"
 META_PATH = ARTIFACTS_DIR / "bankruptcy_classifier_meta.json"
 TRAINING_DATA_PATH = ARTIFACTS_DIR / "bankruptcy_training_data.csv"
-
-# Full interface accepted from callers (matches summarize_features() output);
-# `customer_growth_rate` has no equivalent in the training dataset and is accepted for
-# backward compatibility but not used by the real model — see DATASET.md.
-FEATURE_ORDER = [
-    "revenue_growth_pct", "profit_margin_pct", "operating_margin_pct",
-    "cash_ratio", "current_ratio", "debt_ratio", "inventory_turnover",
-    "customer_growth_rate",
-]
-CLASSES = ["Critical", "Warning", "Healthy"]
 
 FEATURE_LABELS = {
     "current_ratio": "Current Ratio",
@@ -167,98 +152,11 @@ class RealDataClassifier:
         return factors[:top_n]
 
 
-# --- Fallback: only used if the real-data artifact hasn't been trained yet. ---
-
-def _label_row(row: pd.Series) -> str:
-    score = 0
-    score += 1 if row["revenue_growth_pct"] > 0 else (-1 if row["revenue_growth_pct"] < -10 else 0)
-    score += 1 if row["profit_margin_pct"] > 8 else (-1 if row["profit_margin_pct"] < 0 else 0)
-    score += 1 if row["cash_ratio"] > 0.5 else (-1 if row["cash_ratio"] < 0.1 else 0)
-    score += 1 if row["current_ratio"] > 1.2 else (-1 if row["current_ratio"] < 0.8 else 0)
-    score += 1 if row["debt_ratio"] < 0.4 else (-1 if row["debt_ratio"] > 0.7 else 0)
-    score += 1 if row["inventory_turnover"] > 1 else (-1 if row["inventory_turnover"] < 0.3 else 0)
-
-    if score >= 3:
-        return "Healthy"
-    if score <= -2:
-        return "Critical"
-    return "Warning"
-
-
-def generate_synthetic_dataset(n: int = 4000, seed: int = 42) -> pd.DataFrame:
-    rng = np.random.default_rng(seed)
-    df = pd.DataFrame({
-        "revenue_growth_pct": rng.normal(3, 12, n),
-        "profit_margin_pct": rng.normal(7, 10, n),
-        "operating_margin_pct": rng.normal(6, 9, n),
-        "cash_ratio": np.abs(rng.normal(0.6, 0.5, n)),
-        "current_ratio": np.abs(rng.normal(1.3, 0.6, n)),
-        "debt_ratio": np.clip(rng.normal(0.4, 0.25, n), 0, 1.5),
-        "inventory_turnover": np.abs(rng.normal(1.2, 0.9, n)),
-        "customer_growth_rate": rng.normal(2, 8, n),
-    })
-    df["health_class"] = df.apply(_label_row, axis=1)
-    return df
-
-
-class _SyntheticFallbackClassifier:
-    """Trains on synthetic, rule-labeled data. Only used if the real artifact
-    (app/ml/artifacts/bankruptcy_classifier.joblib) hasn't been built yet — run
-    `python3 -m app.ml.train_bankruptcy_classifier` to replace this with real data."""
-
-    def __init__(self) -> None:
-        from sklearn.ensemble import RandomForestClassifier
-        from sklearn.metrics import accuracy_score
-        from sklearn.model_selection import train_test_split
-        from xgboost import XGBClassifier
-
-        logger.warning(
-            "Real-data classifier artifact not found at %s — falling back to a "
-            "synthetic, rule-labeled classifier. Run "
-            "`python3 -m app.ml.train_bankruptcy_classifier` to fix this.", MODEL_PATH,
-        )
-
-        data = generate_synthetic_dataset()
-        X, y = data[FEATURE_ORDER], data["health_class"]
-        X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
-
-        rf = RandomForestClassifier(n_estimators=200, max_depth=8, random_state=42)
-        rf.fit(X_train, y_train)
-        rf_acc = accuracy_score(y_test, rf.predict(X_test))
-
-        y_train_enc = y_train.map({c: i for i, c in enumerate(CLASSES)})
-        y_test_enc = y_test.map({c: i for i, c in enumerate(CLASSES)})
-        xgb = XGBClassifier(n_estimators=200, max_depth=5, learning_rate=0.1, eval_metric="mlogloss", random_state=42)
-        xgb.fit(X_train, y_train_enc)
-        xgb_acc = accuracy_score(y_test_enc, xgb.predict(X_test))
-
-        self._metrics = {"random_forest_accuracy": round(rf_acc, 4), "xgboost_accuracy": round(xgb_acc, 4)}
-        if xgb_acc >= rf_acc:
-            self._model, self._model_name = xgb, "xgboost"
-        else:
-            self._model, self._model_name = rf, "random_forest"
-
-    def predict(self, features: dict) -> dict:
-        row = pd.DataFrame([[features.get(f, 0) or 0 for f in FEATURE_ORDER]], columns=FEATURE_ORDER)
-        proba = self._model.predict_proba(row)[0]
-        classes = CLASSES if self._model_name == "xgboost" else list(self._model.classes_)
-        best_idx = int(np.argmax(proba))
-        return {
-            "health_class": classes[best_idx],
-            "confidence": round(float(proba[best_idx]), 4),
-            "model_used": self._model_name,
-            "model_comparison": {**self._metrics, "note": "SYNTHETIC DATA FALLBACK — not real-data-validated"},
-        }
-
-
 _classifier = None
 
 
-def get_classifier():
+def get_classifier() -> RealDataClassifier:
     global _classifier
     if _classifier is None:
-        if MODEL_PATH.exists() and META_PATH.exists():
-            _classifier = RealDataClassifier()
-        else:
-            _classifier = _SyntheticFallbackClassifier()
+        _classifier = RealDataClassifier()  # artifacts are committed; retrain with app/ml/train_bankruptcy_classifier.py
     return _classifier
