@@ -1,6 +1,5 @@
-import uuid
+import io
 from datetime import datetime
-from pathlib import Path
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
@@ -9,7 +8,6 @@ from reportlab.lib.units import cm
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
 from app.ml.feature_engineering import summarize_features
 from app.models.company import Company
 from app.models.forecast import Forecast
@@ -38,11 +36,8 @@ def generate_report(db: Session, company: Company) -> Report:
         db.query(Forecast).filter(Forecast.company_id == company.id, Forecast.metric == "revenue").order_by(Forecast.period).limit(6).all()
     )
 
-    reports_dir = Path(settings.REPORTS_DIR) / str(company.id)
-    reports_dir.mkdir(parents=True, exist_ok=True)
-    file_path = reports_dir / f"report_{uuid.uuid4().hex}.pdf"
-
-    doc = SimpleDocTemplate(str(file_path), pagesize=A4, topMargin=2 * cm, bottomMargin=2 * cm)
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=A4, topMargin=2 * cm, bottomMargin=2 * cm)
     styles = getSampleStyleSheet()
     story = []
 
@@ -121,7 +116,7 @@ def generate_report(db: Session, company: Company) -> Report:
 
     doc.build(story)
 
-    report = Report(company_id=company.id, file_path=str(file_path), report_type="full")
+    report = Report(company_id=company.id, content=buffer.getvalue(), report_type="full")
     db.add(report)
     db.commit()
     db.refresh(report)
