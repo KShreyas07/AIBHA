@@ -164,7 +164,9 @@ const abstractBlock = [
       "AIBHA adds a decision-support layer — action planning with impact estimates, a cash-runway early warning, " +
       "goal tracking, a digital-twin what-if simulator, a conversational CFO assistant with persistent memory, and " +
       "a specialist/orchestrator multi-agent briefing — in which every alert and simulation is computed by the same " +
-      "validated code paths rather than by a separate model."
+      "validated code paths rather than by a separate model. End-to-end testing of the deployed system found " +
+      "two further defects — figures a user had not uploaded being scored as zero, and an outlier detector " +
+      "that flagged 73% of steadily growing simulated businesses — both fixed in production."
   ),
   p([ital("Index Terms—"), reg(" business health scoring, bankruptcy prediction, explainable AI, SHAP, financial forecasting, SME analytics, decision support systems, digital twin, multi-agent systems, LightGBM, Prophet, ARIMA")]),
 ];
@@ -210,6 +212,7 @@ const introSection = [
   bulletPara([reg("A rolling-origin backtest of ARIMA, Prophet, and linear-trend forecasting across six real, multi-decade monthly business-revenue series, leading to a validated per-company auto-selection strategy that closes most of the gap to an oracle upper bound.")]),
   bulletPara([reg("Two production defects — a data-corruption-handling gap and a forecasting-model instability — discovered as a direct consequence of validating against real data, and fixed in the deployed system, illustrating the practical value of empirical validation beyond model-accuracy reporting.")]),
   bulletPara([reg("A decision-support layer built on the validated core — an action planner with confidence, impact, and difficulty estimates; a cash-runway early warning; baseline-relative goal tracking; a digital-twin what-if simulator; a conversational CFO assistant with persistent memory; and a specialist/orchestrator multi-agent briefing — designed so that every alert and simulation reuses the same validated code paths rather than a separate model.")]),
+  bulletPara([reg("An end-to-end developer and user test of the deployed system that found, quantified, and fixed two further defects: un-uploaded figures treated as zero, which raised critical false alarms for a healthy company, and an outlier detector that flagged 72.6% of steadily growing 12-month businesses in simulation (4.4% after the fix).")]),
   p(
     "The remainder of this paper is organized as follows. Section 2 reviews related work. Section 3 describes " +
       "the system architecture. Section 4 details the datasets and methodology for each validated component, and " +
@@ -294,10 +297,10 @@ const archSection = [
       ["Backend", "FastAPI (Python 3.12), SQLAlchemy ORM"],
       ["Database", "PostgreSQL"],
       ["Authentication", "JSON Web Tokens (JWT)"],
-      ["Classification / Risk", "scikit-learn, XGBoost, LightGBM, CatBoost, SHAP, Isolation Forest"],
+      ["Classification / Risk", "scikit-learn, XGBoost, LightGBM, CatBoost, SHAP; robust (median/MAD) outlier check"],
       ["Forecasting", "Prophet, statsmodels (ARIMA), scikit-learn (linear trend)"],
       ["LLM features", "OpenAI GPT API (recommendations, CFO assistant, multi-agent briefing), each with a rule-based fallback"],
-      ["Testing", "pytest (35 automated tests)"],
+      ["Testing", "pytest (47 automated tests)"],
       ["Deployment", "Docker, Docker Compose"],
     ],
     [1600, 4200]
@@ -446,10 +449,14 @@ const methodSection = [
       "source columns are pre-normalized by the original dataset authors into a narrow band incompatible with " +
       "the score’s assumed percentage ranges — are rank-quantile-mapped onto the score formula’s own bounds, " +
       "preserving each company’s relative standing within the population. The remaining mapped features are " +
-      "used as-is, since their raw scale is already dimensionally compatible. customer_growth_rate defaults to " +
-      "its neutral value for every company, consistent with how the deployed system behaves for a company that " +
-      "has not uploaded customer-count data; this means the validation exercises 90 of the formula’s 100 " +
-      "points, a limitation reported explicitly rather than hidden."
+      "used as-is, since their raw scale is already dimensionally compatible. customer_growth_rate, which has no " +
+      "equivalent in the dataset, is set to 0% growth for every company, adding the same 4 of its 10 points to " +
+      "each score; the validation therefore exercises 90 of the formula’s 100 points, a limitation reported " +
+      "explicitly rather than hidden. The deployed system now handles an un-uploaded component differently: it " +
+      "leaves the component out and rescales the total over the known ones (Section 6.7). For this dataset that " +
+      "replaces a constant offset with a constant scale factor (100/90), so the rank and correlation statistics " +
+      "in Section 5.3 (ROC-AUC, point-biserial r, and the t statistic) are unchanged, while mean scores and " +
+      "band membership (Tables VIII–IX) would shift."
   ),
   h2("4.7 Forecasting Models"),
   p(
@@ -724,13 +731,59 @@ const decisionSection = [
       "returns low severity."
   ),
 
-  h2("6.7 Verification"),
+  h2("6.7 Defects Found in End-to-End Testing"),
   p(
-    "The decision-support layer is covered by 12 automated tests (35 in the full suite). They create a healthy " +
-      "and a struggling synthetic company through the real HTTP API and check runway severity, goal-progress " +
-      "arithmetic, lever effects, chat persistence and per-owner privacy, and briefing verdicts. These tests " +
-      "confirm that each feature behaves as designed; they do not show that its outputs improve decisions, which " +
-      "is left to future work (Section 8)."
+    "A developer-side and user-side end-to-end test of the deployed system — API probes covering empty data, " +
+      "malformed uploads, and cross-user access (78 of 80 checks passed, and all 20 cross-user access attempts " +
+      "were refused), followed by a browser walk-through of every page as a new user — surfaced two defects in how " +
+      "the system handled real uploads. Both were fixed in the deployed system."
+  ),
+  p([
+    bold("Missing data read as zero. "),
+    reg("The upload page invites an income statement on its own (revenue, costs, and profit). Fields a file " +
+      "lacked were stored as 0, so a synthetic test company growing about 5% a month at a 28% profit margin " +
+      "received a “critical, 0 months” cash-runway warning, a high-severity cash-flow risk, recommendations " +
+      "built on a 0.00 cash ratio, and an “Urgent” briefing advising emergency financing, while the classifier " +
+      "rated it Healthy. Its health score was 51.6 because missing cash scored 0 of 20 points while missing debt " +
+      "scored the full 15. Un-uploaded figures are now unknown throughout: they are stored as NULL; risk rules, " +
+      "recommendations, and benchmarks skip them; the classifier fills an unknown input with its training-set " +
+      "median and never cites it as a reason; the runway warning reports that no cash balance has been uploaded; " +
+      "and the health score leaves out unknown components and rescales the total over the known ones. The same " +
+      "company now scores 81.5 and, with the outlier fix below, receives a Healthy briefing with no risk flags."),
+  ]),
+  p([
+    bold("Outlier detector flagging growth. "),
+    reg("The risk module’s Isolation Forest scored monthly levels with a fixed contamination of 0.15, which " +
+      "forces about 15% of months to be labelled outliers. In a growing business the latest month is the most " +
+      "extreme level, so it was flagged routinely, and more history made it worse. It was replaced by a robust " +
+      "check on month-over-month changes: the latest month is flagged only if its change is unusual against the " +
+      "company’s own history of changes by a modified z-score (median and median absolute deviation) above 3.5 " +
+      "[13], and also differs from the typical change by more than 10 percentage points, and only once at least " +
+      "12 months of history exist. Below that, the rule-based revenue-drop and expense checks still apply. " +
+      "Table XIII compares the two detectors on simulated businesses."),
+  ]),
+  dataTable(
+    ["Scenario (latest month)", "Previous: Isolation Forest", "Deployed: Robust Change Check"],
+    [
+      ["Steady growth, 6 months of history", "39.2%", "0.0%"],
+      ["Steady growth, 12 months", "72.6%", "4.4%"],
+      ["Steady growth, 24 months", "99.0%", "2.8%"],
+      ["40% revenue drop, 12 months", "100%", "100%"],
+      ["60% cost spike, 12 months", "100%", "100%"],
+      ["60% cash drain, 12 months", "77.6%", "100%"],
+    ],
+    [3600, 2600, 2600]
+  ),
+  caption("Table XIII. Share of simulated businesses whose latest month is flagged as an outlier (500 per row; steady 3% monthly growth with 3% noise; shocks applied to the final month). For steady growth a flag is a false alarm; for a shock it is a correct detection. The 0.0% at 6 months reflects the deployed check’s 12-month minimum history, not detection skill."),
+
+  h2("6.8 Verification"),
+  p(
+    "The decision-support layer and these fixes are covered by automated tests (47 in the full suite). They " +
+      "create healthy, struggling, and partial-data synthetic companies through the real HTTP API and upload " +
+      "pipeline, and check runway severity, goal-progress arithmetic, lever effects, missing-data handling, " +
+      "outlier behavior, report storage, chat persistence and per-owner privacy, and briefing verdicts. These " +
+      "tests confirm that each feature behaves as designed; they do not show that its outputs improve decisions, " +
+      "which is left to future work (Section 8)."
   ),
 ];
 
@@ -767,7 +820,7 @@ const discussionSection = [
   bulletPara("Small positive class. Only 220 bankrupt companies limit statistical power for detecting genuine signal in weaker features, and increase the risk of spurious SHAP attributions — the motivation for Section 4.5's cross-validation methodology."),
   bulletPara("National aggregates, not individual SME series. The FRED forecasting data are US national retail sub-sector aggregates, not individual company data; they validate relative model performance (which forecasting approach handles trend and seasonality better) rather than the absolute accuracy AIBHA would achieve on a specific uploaded company's noisier, more idiosyncratic series."),
   bulletPara("Approximate proxy features. Two of the seven production features (profit_margin_pct, revenue_growth_pct) are approximate proxies rather than exact matches to the source dataset's columns, documented explicitly in Table III."),
-  bulletPara("Decision-support outputs are not outcome-validated. Runway thresholds (3 and 6 months), impact estimates, and agent severities are heuristics; unlike the classifier and health score, they have not been tested against real outcomes such as cash crises or realized savings."),
+  bulletPara("Decision-support outputs are not outcome-validated. Runway thresholds (3 and 6 months), impact estimates, and agent severities are heuristics; unlike the classifier and health score, they have not been tested against real outcomes such as cash crises or realized savings. Likewise, the outlier check’s thresholds were chosen on simulated businesses (Table XIII), not on real company histories."),
   bulletPara("LLM paths are not evaluated. The automated tests run without an API key, so only the rule-based fallbacks are verified; the quality of LLM-generated recommendations, chat answers, and briefings is unmeasured, as is the latency benefit of running specialist agents concurrently."),
   bulletPara("Simplified twin accounting. The Digital Twin recomputes net profit as revenue minus COGS and operating expenses, ignoring other items in reported net profit, and holds growth metrics fixed; with all levers at zero this produces a small discrepancy from the baseline score (6.93 vs. 6.92 on the test company in Table XII)."),
 ];
@@ -830,8 +883,9 @@ const referencesSection = [
   refPara(10, "[Verify before submission] Original Taiwan Economic Journal dataset study — commonly cited as D. Liang, C.-F. Tsai, and H.-T. Wu, or C.-F. Liang et al., on financial ratios and corporate governance indicators in bankruptcy prediction; confirm exact authors/venue/year against the UCI dataset page before citing."),
   refPara(11, "Q. Wu et al., “AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation,” arXiv:2308.08155, 2023."),
   refPara(12, "M. Grieves and J. Vickers, “Digital Twin: Mitigating Unpredictable, Undesirable Emergent Behavior in Complex Systems,” in Transdisciplinary Perspectives on Complex Systems, F.-J. Kahlen, S. Flumerfelt, and A. Alves, Eds. Springer, 2017, pp. 85–113."),
+  refPara(13, "B. Iglewicz and D. C. Hoaglin, How to Detect and Handle Outliers, ASQC Basic References in Quality Control, vol. 16. Milwaukee, WI: ASQC Quality Press, 1993."),
   p(""),
-  p([ital("Note to author: "), reg("citations [1]–[9] are for well-established, widely-cited sources and are believed accurate, but should be checked against the target venue's exact citation style (IEEE/Springer) before submission. Reference [10] specifically needs verification — I was not fully certain of the exact author list/venue for the original paper introducing this dataset and have flagged it rather than guess. References [11] and [12] were added in the revision that introduced Section 6; both are well-known works, but check their details against the venue's style too.")]),
+  p([ital("Note to author: "), reg("citations [1]–[9] are for well-established, widely-cited sources and are believed accurate, but should be checked against the target venue's exact citation style (IEEE/Springer) before submission. Reference [10] specifically needs verification — I was not fully certain of the exact author list/venue for the original paper introducing this dataset and have flagged it rather than guess. References [11]–[13] were added in later revisions (Section 6); all are well-known works, but check their details against the venue's style too.")]),
 ];
 
 // ---------- assemble document ----------

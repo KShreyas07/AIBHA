@@ -30,7 +30,7 @@ arrow(11, 36, 11, 31); arrow(11, 25, 11, 20)
 # Validated core
 group(24, 8, 26, 43.5, "Validated ML core\n(Secs. 4-5)")
 core = [("Classifier\nLightGBM + SHAP", 37), ("Forecaster\nauto-select ARIMA /\nProphet / linear", 28),
-        ("Risk detection\nrules + Isolation Forest", 19), ("Health score\n6 weighted components", 10)]
+        ("Risk detection\nrules + robust outlier check", 19), ("Health score\n6 weighted components", 10)]
 for text, y in core:
     box(26, y, 22, 6.5, text)
 arrow(20, 17, 25.5, 17)
