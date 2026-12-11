@@ -1,3 +1,6 @@
+import time
+from threading import Lock
+
 from sqlalchemy.orm import Session
 
 from app.core.logging import get_logger
@@ -27,6 +30,33 @@ def register_user(db: Session, payload: UserRegister) -> User:
     db.refresh(user)
     logger.info("Registered new user %s", user.email)
     return user
+
+
+LOGIN_MAX_FAILURES = 5
+LOGIN_WINDOW_SECONDS = 15 * 60
+# shortcut: failures are kept in this process's memory, so the limit is per worker and resets on restart;
+# move it to the database or Redis if the API ever runs more than one worker.
+_failed_logins: dict[str, list[float]] = {}
+_failed_logins_lock = Lock()
+
+
+def login_retry_after(email: str) -> int:
+    """Seconds until this email may try to sign in again; 0 if it may now."""
+    now = time.monotonic()
+    with _failed_logins_lock:
+        recent = [t for t in _failed_logins.get(email.lower(), []) if now - t < LOGIN_WINDOW_SECONDS]
+        _failed_logins[email.lower()] = recent
+        if len(recent) < LOGIN_MAX_FAILURES:
+            return 0
+        return int(LOGIN_WINDOW_SECONDS - (now - recent[0])) + 1
+
+
+def record_login_result(email: str, succeeded: bool) -> None:
+    with _failed_logins_lock:
+        if succeeded:
+            _failed_logins.pop(email.lower(), None)
+        else:
+            _failed_logins.setdefault(email.lower(), []).append(time.monotonic())
 
 
 def authenticate_user(db: Session, email: str, password: str) -> User:

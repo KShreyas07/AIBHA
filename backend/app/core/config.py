@@ -1,6 +1,9 @@
 from functools import lru_cache
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+PLACEHOLDER_SECRETS = {"insecure-dev-secret-change-me", "change-this-to-a-random-64-char-secret"}
 
 
 class Settings(BaseSettings):
@@ -30,6 +33,14 @@ class Settings(BaseSettings):
     def _sqlalchemy_scheme(cls, value: str) -> str:
         # Hosted Postgres (e.g. Render, Heroku) may hand out postgres:// URLs, which SQLAlchemy 2 rejects.
         return "postgresql://" + value[len("postgres://"):] if value.startswith("postgres://") else value
+
+
+    @model_validator(mode="after")
+    def _real_secret_in_production(self) -> "Settings":
+        # Anyone who knows the secret can forge a login token for any account, so never run production on a known one.
+        if self.ENVIRONMENT == "production" and (self.SECRET_KEY in PLACEHOLDER_SECRETS or len(self.SECRET_KEY) < 32):
+            raise ValueError("SECRET_KEY must be a random value of at least 32 characters in production")
+        return self
 
 
 @lru_cache

@@ -14,8 +14,10 @@ from app.services.data_processing_service import process_upload_by_id
 router = APIRouter()
 
 
+# Plain def, not async: saving the file is blocking I/O, so FastAPI runs it in a worker thread
+# instead of stalling every other request while a large upload is written.
 @router.post("", response_model=UploadOut, status_code=status.HTTP_201_CREATED)
-async def upload_file(
+def upload_file(
     background_tasks: BackgroundTasks,
     company_id: uuid.UUID = Form(...),
     data_category: str = Form(...),
