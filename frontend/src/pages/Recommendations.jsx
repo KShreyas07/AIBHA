@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import AppLayout from "../components/AppLayout";
 import api from "../services/api";
 import { useCompany } from "../context/CompanyContext";
+import { formatMoney } from "../money";
 
 const PRIORITY_STYLES = {
   high: "border-red-200 bg-red-50",
@@ -19,8 +20,6 @@ const DIFFICULTY_STYLES = {
   high: "text-red-700 bg-red-50",
 };
 
-const money = (v) =>
-  v == null ? null : `${v >= 0 ? "+" : "−"}$${Math.abs(v).toLocaleString(undefined, { maximumFractionDigits: 0 })}/yr`;
 
 function sortByImpact(recs) {
   return [...recs].sort((a, b) => {
@@ -31,7 +30,7 @@ function sortByImpact(recs) {
 }
 
 export default function Recommendations() {
-  const { selectedCompanyId } = useCompany();
+  const { selectedCompanyId, selectedCompany } = useCompany();
   const [recs, setRecs] = useState([]);
   const [loading, setLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
@@ -104,9 +103,9 @@ export default function Recommendations() {
                       {r.difficulty} effort
                     </span>
                   )}
-                  {money(r.impact_estimate) && (
+                  {r.impact_estimate != null && (
                     <span className="rounded-full bg-ink-900 px-2 py-0.5 text-[10px] font-semibold text-cream-50">
-                      {money(r.impact_estimate)}
+                      {formatMoney(r.impact_estimate, selectedCompany?.currency, { signed: true })}/yr
                     </span>
                   )}
                 </div>

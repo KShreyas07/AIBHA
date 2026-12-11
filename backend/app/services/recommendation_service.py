@@ -131,7 +131,8 @@ def generate_recommendations(db: Session, company: Company) -> list[Recommendati
     risks = prediction.risks if prediction else []
 
     context = {
-        "company": {"name": company.name, "industry": company.industry, "business_size": company.business_size},
+        "company": {"name": company.name, "industry": company.industry, "business_size": company.business_size,
+                    "currency": company.currency},
         "metrics": features,
         "health_score": float(prediction.health_score) if prediction else None,
         "health_class": prediction.health_class if prediction else None,

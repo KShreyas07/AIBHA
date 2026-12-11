@@ -25,6 +25,7 @@ from app.services.data_processing_service import get_company_financial_dataframe
 from app.services.goal_service import list_goals
 from app.services.llm_service import run_agent_llm, run_orchestrator_llm
 from app.services.prediction_service import get_latest_prediction
+from app.utils.money import format_money
 
 SEVERITY_RANK = {"low": 0, "medium": 1, "high": 2}
 
@@ -49,7 +50,7 @@ def _cash_flow_agent(context: dict) -> dict:
 
     domain_data = {
         "current_cash": runway["current_cash"], "avg_monthly_burn": runway["avg_monthly_burn"],
-        "runway_months": runway["runway_months"], "severity": runway["severity"],
+        "runway_months": runway["runway_months"], "severity": runway["severity"], "currency": context["currency"],
     }
     llm_result = run_agent_llm("cash_flow", domain_data)
     if llm_result:
@@ -58,7 +59,7 @@ def _cash_flow_agent(context: dict) -> dict:
     if runway["severity"] == "critical":
         return {
             "agent": "Cash Flow Agent", "severity": "high",
-            "summary": f"Cash runway is critical at {runway['runway_months']} months (burn ${runway['avg_monthly_burn']:.0f}/mo).",
+            "summary": f"Cash runway is critical at {runway['runway_months']} months (burn {format_money(runway['avg_monthly_burn'], context['currency'])}/mo).",
             "recommendation": "Cut discretionary spend immediately and pursue emergency financing or a cash injection.",
         }
     if runway["severity"] == "warning":
@@ -188,6 +189,7 @@ def run_briefing(db: Session, company: Company) -> dict:
     goals = list_goals(db, company.id)
 
     context = {
+        "currency": company.currency,
         "metrics": features,
         "health_score": float(prediction.health_score) if prediction else None,
         "health_class": prediction.health_class if prediction else None,

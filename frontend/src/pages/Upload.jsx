@@ -61,7 +61,7 @@ const STATUS_STYLES = {
 };
 
 export default function Upload() {
-  const { selectedCompanyId } = useCompany();
+  const { selectedCompanyId, selectedCompany } = useCompany();
   const [category, setCategory] = useState(CATEGORIES[0].value);
   const [file, setFile] = useState(null);
   const [uploads, setUploads] = useState([]);
@@ -165,7 +165,8 @@ export default function Upload() {
             <p className="text-xs text-ink-400">
               One row per month. Column names are case-insensitive and common synonyms are
               recognized automatically (e.g. "Total Revenue", "Net Income"). Files: CSV, Excel
-              (.xlsx/.xls), or text-based PDF tables.
+              (.xlsx/.xls), or text-based PDF tables. Amounts are read as {selectedCompany?.currency}, your
+              company's currency; add a currency column only for rows in a different currency.
             </p>
           </div>
         </div>

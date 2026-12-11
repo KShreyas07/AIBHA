@@ -12,8 +12,13 @@ from app.services.data_processing_service import get_company_financial_dataframe
 from app.services.goal_service import list_goals
 from app.services.llm_service import answer_chat_llm
 from app.services.prediction_service import get_latest_prediction
+from app.utils.money import format_money
 
 HISTORY_LIMIT = 20
+
+
+def _money(value, currency: str) -> str:
+    return "not uploaded" if value is None else format_money(value, currency)
 
 
 def _fmt(value, spec: str, suffix: str = "") -> str:
@@ -28,14 +33,15 @@ def _rule_based_answer(context: dict, question: str) -> str:
     health_class = context.get("health_class")
     risks = context.get("risks", [])
     runway = context.get("cash_runway")
+    currency = context["company"]["currency"]
     goals = context.get("goals", [])
 
     if "runway" in q or ("cash" in q and ("last" in q or "left" in q or "run out" in q or "months" in q)):
         if not runway:
             return "I can't estimate runway yet — I need a cash balance, so upload a balance sheet or cash flow statement."
         if runway["runway_months"] is None:
-            return f"Cash is stable or growing (avg burn ${runway['avg_monthly_burn']:,.0f}/mo) — no runway concern right now."
-        return (f"At the current burn rate (${runway['avg_monthly_burn']:,.0f}/mo), you have about "
+            return f"Cash is stable or growing (avg burn {format_money(runway['avg_monthly_burn'], currency)}/mo) — no runway concern right now."
+        return (f"At the current burn rate ({format_money(runway['avg_monthly_burn'], currency)}/mo), you have about "
                 f"{runway['runway_months']} months of cash left, around {runway['depletion_date']}.")
     if "goal" in q:
         if not goals:
@@ -51,20 +57,20 @@ def _rule_based_answer(context: dict, question: str) -> str:
                 f"Breakdown — {breakdown or 'not yet calculated'}.")
     if "profit" in q:
         return (f"Latest profit margin is {_fmt(metrics.get('profit_margin_pct'), '.1f', '%')} with net profit of "
-                f"{_fmt(metrics.get('net_profit'), ',.2f')}. To increase profit, focus on the expense and pricing "
+                f"{_money(metrics.get('net_profit'), currency)}. To increase profit, focus on the expense and pricing "
                 f"recommendations on your dashboard.")
     if "revenue" in q or "predict" in q or "forecast" in q:
-        return (f"Latest revenue is {_fmt(metrics.get('revenue'), ',.2f')} with {_fmt(metrics.get('revenue_growth_pct'), '.1f', '%')} "
+        return (f"Latest revenue is {_money(metrics.get('revenue'), currency)} with {_fmt(metrics.get('revenue_growth_pct'), '.1f', '%')} "
                 f"month-over-month growth. Check the Forecast page for the 6/12-month projection.")
     if "expense" in q or "cost" in q:
-        return (f"Monthly expenses are currently {_fmt(metrics.get('monthly_expenses'), ',.2f')}, giving an operating "
+        return (f"Monthly expenses are currently {_money(metrics.get('monthly_expenses'), currency)}, giving an operating "
                 f"margin of {_fmt(metrics.get('operating_margin_pct'), '.1f', '%')}.")
     if "risk" in q:
         if not risks:
             return "No significant risks detected in your latest data."
         return "Detected risks: " + "; ".join(f"{r['type']} ({r['severity']})" for r in risks)
 
-    return (f"Based on your latest data: revenue {_fmt(metrics.get('revenue'), ',.2f')}, profit margin "
+    return (f"Based on your latest data: revenue {_money(metrics.get('revenue'), currency)}, profit margin "
             f"{_fmt(metrics.get('profit_margin_pct'), '.1f', '%')}, health score {health_score}/100 ({health_class}). "
             f"Ask me about profit, revenue, expenses, risks, cash runway, or your goals for more detail.")
 
@@ -91,7 +97,7 @@ def _build_context(db: Session, company: Company) -> dict | None:
     goals = list_goals(db, company.id)
 
     return {
-        "company": {"name": company.name, "industry": company.industry},
+        "company": {"name": company.name, "industry": company.industry, "currency": company.currency},
         "metrics": metrics,
         "health_score": float(prediction.health_score) if prediction else None,
         "health_class": prediction.health_class if prediction else None,

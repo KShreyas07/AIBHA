@@ -9,8 +9,9 @@ NUMERIC_FIELDS = [
     "inventory_value", "inventory_sold", "customers_count",
 ]
 
-# Fixed conversion rates to USD for the demo; swap for a live FX API in production.
+# shortcut: fixed demo rates, only used when a row's currency differs from the company's; swap for a live FX API in production.
 CURRENCY_TO_USD = {"USD": 1.0, "EUR": 1.08, "GBP": 1.27, "INR": 0.012, "JPY": 0.0067}
+MONEY_FIELDS = [f for f in NUMERIC_FIELDS if f != "customers_count"]  # a count, not an amount
 
 
 def _clean_numeric(value) -> float:
@@ -27,9 +28,9 @@ def _clean_numeric(value) -> float:
         return np.nan
 
 
-def clean_dataframe(df: pd.DataFrame) -> pd.DataFrame:
+def clean_dataframe(df: pd.DataFrame, currency: str = "USD") -> pd.DataFrame:
     """Clean an uploaded financial dataset: parse dates, coerce numerics, drop duplicate
-    periods, and convert currency to USD. Missing values are left as NaN."""
+    periods, and bring amounts into the company's `currency`. Missing values are left as NaN."""
     df = df.copy()
 
     if "period" not in df.columns:
@@ -43,15 +44,19 @@ def clean_dataframe(df: pd.DataFrame) -> pd.DataFrame:
         if field in df.columns:
             df[field] = df[field].apply(_clean_numeric)
 
-    if "currency" in df.columns:
-        df["currency"] = df["currency"].fillna("USD").str.upper()
-        rate = df["currency"].map(CURRENCY_TO_USD).fillna(1.0)
-        for field in NUMERIC_FIELDS:
-            if field in df.columns:
-                df[field] = df[field] * rate
-        df["currency"] = "USD"
-    else:
-        df["currency"] = "USD"
+    # A row with no currency is taken to be in the company's currency already; a row in another
+    # supported currency is converted; an unknown code is rejected rather than silently treated as USD.
+    row_currency = (df["currency"].fillna("").astype(str).str.strip().str.upper()
+                    if "currency" in df.columns else pd.Series("", index=df.index))
+    row_currency = row_currency.where(row_currency != "", currency)
+    unknown = set(row_currency) - CURRENCY_TO_USD.keys()
+    if unknown:
+        raise ValueError(f"Unsupported currency {', '.join(sorted(unknown))}; use one of {', '.join(CURRENCY_TO_USD)}")
+    rate = row_currency.map(CURRENCY_TO_USD) / CURRENCY_TO_USD[currency]
+    for field in MONEY_FIELDS:
+        if field in df.columns:
+            df[field] = df[field] * rate
+    df["currency"] = currency
 
     df = df.drop_duplicates(subset=["period"], keep="last")
     df = df.sort_values("period")

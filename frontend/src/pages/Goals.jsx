@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import AppLayout from "../components/AppLayout";
 import api from "../services/api";
 import { useCompany } from "../context/CompanyContext";
+import { formatMoney } from "../money";
 
 const METRICS = [
   { value: "revenue", label: "Revenue" },
@@ -12,7 +13,6 @@ const METRICS = [
 
 const METRIC_LABEL = Object.fromEntries(METRICS.map((m) => [m.value, m.label]));
 
-const money = (v) => (v == null ? "—" : `$${Number(v).toLocaleString(undefined, { maximumFractionDigits: 0 })}`);
 
 function statusBadge(goal) {
   if (goal.achieved) return { text: "Achieved", className: "bg-emerald-50 text-emerald-700" };
@@ -31,7 +31,9 @@ function ProgressBar({ pct, achieved, onTrack }) {
 }
 
 export default function Goals() {
-  const { selectedCompanyId } = useCompany();
+  const { selectedCompanyId, selectedCompany } = useCompany();
+  const currency = selectedCompany?.currency;
+  const money = (v) => formatMoney(v, currency);
   const [goals, setGoals] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -96,7 +98,7 @@ export default function Goals() {
           <label className="label">Goal</label>
           <input
             className="input"
-            placeholder="e.g. Reach $10k monthly revenue"
+            placeholder={`e.g. Reach ${formatMoney(1000000, currency)} monthly revenue`}
             value={form.label}
             onChange={(e) => setForm({ ...form, label: e.target.value })}
           />
@@ -110,7 +112,7 @@ export default function Goals() {
           </select>
         </div>
         <div className="w-full sm:w-auto">
-          <label className="label">Target Value ($)</label>
+          <label className="label">Target Value ({currency})</label>
           <input
             type="number"
             className="input"

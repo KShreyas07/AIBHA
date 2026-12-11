@@ -19,8 +19,9 @@ Respond ONLY with JSON: a list of objects with keys:
 - "based_on": the specific metric(s) driving it
 - "confidence": a number from 0 to 1 — how confident you are this action will help, given how
   directly the data supports it (e.g. a metric far outside a healthy range = high confidence)
-- "impact_estimate": your best-effort estimate of the annualized dollar impact of taking this
-  action, as a plain number (e.g. 4500 or -1200), derived from the provided revenue/expense
+- "impact_estimate": your best-effort estimate of the annualized monetary impact of taking this
+  action, in the company's currency (company.currency in the data; never assume dollars), as a
+  plain number (e.g. 4500 or -1200), derived from the provided revenue/expense
   figures — a realistic order-of-magnitude estimate, not a precise forecast. Use a negative
   number only if the action itself costs money before it pays off.
 - "difficulty": low, medium, or high — how hard this is to actually implement"""

@@ -27,6 +27,7 @@ export default function Settings() {
               <div className="flex justify-between gap-4"><dt className="text-ink-500">Name</dt><dd className="min-w-0 break-words text-right text-ink-900">{selectedCompany.name}</dd></div>
               <div className="flex justify-between gap-4"><dt className="text-ink-500">Industry</dt><dd className="min-w-0 break-words text-right text-ink-900">{selectedCompany.industry}</dd></div>
               <div className="flex justify-between gap-4"><dt className="text-ink-500">Country</dt><dd className="min-w-0 break-words text-right text-ink-900">{selectedCompany.country}</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-ink-500">Currency</dt><dd className="min-w-0 break-words text-right text-ink-900">{selectedCompany.currency}</dd></div>
               <div className="flex justify-between gap-4"><dt className="text-ink-500">Business Size</dt><dd className="min-w-0 break-words text-right text-ink-900">{selectedCompany.business_size}</dd></div>
               <div className="flex justify-between gap-4"><dt className="text-ink-500">Employees</dt><dd className="min-w-0 break-words text-right text-ink-900">{selectedCompany.employees}</dd></div>
             </dl>

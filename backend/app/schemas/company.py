@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -11,6 +12,7 @@ class CompanyBase(BaseModel):
     financial_year: str
     business_size: str
     employees: int = 0
+    currency: Literal["INR", "USD", "EUR", "GBP", "JPY"] = "USD"  # the codes preprocessing.CURRENCY_TO_USD can convert
 
 
 class CompanyCreate(CompanyBase):

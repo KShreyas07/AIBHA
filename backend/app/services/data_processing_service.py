@@ -36,7 +36,7 @@ def process_upload(db: Session, upload: Upload) -> None:
 
     try:
         raw_df = _parse_upload_file(upload)
-        clean_df = clean_dataframe(raw_df)
+        clean_df = clean_dataframe(raw_df, upload.company.currency)
 
         for _, row in clean_df.iterrows():
             period = row["period"].date()

@@ -3,7 +3,7 @@ import AppLayout from "../components/AppLayout";
 import api from "../services/api";
 import { useCompany } from "../context/CompanyContext";
 
-const EMPTY_FORM = { name: "", industry: "", country: "", financial_year: "2026", business_size: "small", employees: 0 };
+const EMPTY_FORM = { name: "", industry: "", country: "", currency: "INR", financial_year: "2026", business_size: "small", employees: 0 };
 
 export default function Companies() {
   const { companies, refreshCompanies, selectCompany, selectedCompanyId } = useCompany();
@@ -49,7 +49,7 @@ export default function Companies() {
               <div>
                 <p className="font-medium text-ink-900">{c.name}</p>
                 <p className="text-xs text-ink-500">
-                  {c.industry} · {c.country} · {c.business_size} · {c.employees} employees · FY {c.financial_year}
+                  {c.industry} · {c.country} · {c.currency} · {c.business_size} · {c.employees} employees · FY {c.financial_year}
                 </p>
               </div>
               <div className="flex gap-2">
@@ -78,6 +78,17 @@ export default function Companies() {
           <div>
             <label className="label">Country</label>
             <input className="input" name="country" required value={form.country} onChange={onChange} />
+          </div>
+          <div>
+            <label className="label">Currency</label>
+            <select className="input" name="currency" value={form.currency} onChange={onChange}>
+              <option value="INR">₹ Indian Rupee (INR)</option>
+              <option value="USD">$ US Dollar (USD)</option>
+              <option value="EUR">€ Euro (EUR)</option>
+              <option value="GBP">£ British Pound (GBP)</option>
+              <option value="JPY">¥ Japanese Yen (JPY)</option>
+            </select>
+            <p className="mt-1 text-xs text-ink-400">All amounts are stored and shown in this currency. It can't be changed later.</p>
           </div>
           <div>
             <label className="label">Financial Year</label>

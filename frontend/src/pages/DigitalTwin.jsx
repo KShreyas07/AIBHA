@@ -3,22 +3,19 @@ import { Radar } from "react-chartjs-2";
 import AppLayout from "../components/AppLayout";
 import api from "../services/api";
 import { useCompany } from "../context/CompanyContext";
+import { formatMoney } from "../money";
 import { dnaTwinRadarDataset, twinRadarOptions } from "../chartSetup";
 
-const money = (v) =>
-  v == null ? "—" : `${v < 0 ? "−" : ""}$${Math.abs(v).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
 
 const HEALTH_COLOR = { Excellent: "text-emerald-600", Good: "text-emerald-600", Average: "text-amber-600", Poor: "text-amber-600", Critical: "text-red-600" };
 
-function Lever({ label, value, onChange, min, max, step = 1, suffix = "%" }) {
+function Lever({ label, value, onChange, min, max, step = 1, suffix = "%", format }) {
   return (
     <div>
       <div className="mb-1 flex items-center justify-between">
         <label className="label mb-0">{label}</label>
         <span className="text-sm font-medium text-ink-900">
-          {value > 0 ? "+" : ""}
-          {value}
-          {suffix}
+          {format ? format(value) : `${value > 0 ? "+" : ""}${value}${suffix}`}
         </span>
       </div>
       <input
@@ -42,7 +39,8 @@ function runwayText(months, burn) {
 }
 
 export default function DigitalTwin() {
-  const { selectedCompanyId } = useCompany();
+  const { selectedCompanyId, selectedCompany } = useCompany();
+  const money = (v) => formatMoney(v, selectedCompany?.currency);
   const [levers, setLevers] = useState({ revenue_change_pct: 0, expenses_change_pct: 0, debt_change_pct: 0, cash_injection: 0 });
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
@@ -92,6 +90,8 @@ export default function DigitalTwin() {
   }
 
   const scoreDelta = result ? Math.round((result.simulated.health_score - result.baseline.health_score) * 100) / 100 : 0;
+  // The cash lever spans ±2 months of revenue (at least ±20,000), so it's meaningful in any currency.
+  const cashRange = Math.max(20000, Math.round(((result?.baseline.features.revenue || 0) * 2) / 1000) * 1000);
 
   return (
     <AppLayout>
@@ -134,10 +134,10 @@ export default function DigitalTwin() {
             label="One-Time Cash Injection"
             value={levers.cash_injection}
             onChange={(v) => updateLever("cash_injection", v)}
-            min={-20000}
-            max={20000}
-            step={500}
-            suffix="$"
+            min={-cashRange}
+            max={cashRange}
+            step={cashRange / 40}
+            format={(v) => formatMoney(v, selectedCompany?.currency, { signed: v > 0 })}
           />
         </div>
 

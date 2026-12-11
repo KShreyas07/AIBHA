@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import AppLayout from "../components/AppLayout";
 import api from "../services/api";
 import { useCompany } from "../context/CompanyContext";
+import { formatMoney } from "../money";
 
 const METRIC_LABELS = {
   profit_margin_pct: "Profit Margin",
@@ -21,7 +22,7 @@ function PercentileBar({ percentile }) {
 }
 
 export default function Analytics() {
-  const { selectedCompanyId } = useCompany();
+  const { selectedCompanyId, selectedCompany } = useCompany();
   const [rows, setRows] = useState([]);
   const [benchmark, setBenchmark] = useState(null);
   const [error, setError] = useState("");
@@ -87,8 +88,8 @@ export default function Analytics() {
             {rows.map((r) => (
               <tr key={r.id} className="border-b border-ink-200 text-ink-700">
                 <td className="py-2 pr-4">{r.period}</td>
-                <td className="py-2 pr-4">{r.revenue?.toLocaleString() ?? "—"}</td>
-                <td className="py-2 pr-4">{r.net_profit?.toLocaleString() ?? "—"}</td>
+                <td className="py-2 pr-4">{formatMoney(r.revenue, selectedCompany?.currency)}</td>
+                <td className="py-2 pr-4">{formatMoney(r.net_profit, selectedCompany?.currency)}</td>
                 <td className="py-2 pr-4">{r.profit_margin_pct?.toFixed(1) ?? "—"}</td>
                 <td className="py-2 pr-4">{r.revenue_growth_pct?.toFixed(1) ?? "—"}</td>
                 <td className="py-2 pr-4">{r.cash_ratio?.toFixed(2) ?? "—"}</td>

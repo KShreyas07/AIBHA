@@ -42,7 +42,7 @@ def generate_report(db: Session, company: Company) -> Report:
     story = []
 
     story.append(Paragraph(f"AIBHA Health Report — {company.name}", styles["Title"]))
-    story.append(Paragraph(f"Generated {datetime.utcnow().strftime('%Y-%m-%d')} · {company.industry} · {company.country}", styles["Normal"]))
+    story.append(Paragraph(f"Generated {datetime.utcnow().strftime('%Y-%m-%d')} · {company.industry} · {company.country} · amounts in {company.currency}", styles["Normal"]))
     story.append(Spacer(1, 0.5 * cm))
 
     story.append(Paragraph("Executive Summary", styles["Heading2"]))

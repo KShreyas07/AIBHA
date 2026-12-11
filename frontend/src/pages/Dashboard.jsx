@@ -5,9 +5,9 @@ import StatCard from "../components/StatCard";
 import HealthGauge from "../components/HealthGauge";
 import api from "../services/api";
 import { useCompany } from "../context/CompanyContext";
+import { formatMoney } from "../money";
 import { CHART_COLORS, baseLineOptions, basePieOptions, dnaRadarDataset, radarOptions } from "../chartSetup";
 
-const money = (v) => (v == null ? "—" : `$${Number(v).toLocaleString(undefined, { maximumFractionDigits: 0 })}`);
 
 const RISK_COLOR = { Healthy: "text-emerald-600", Warning: "text-amber-600", Critical: "text-red-600" };
 
@@ -70,6 +70,7 @@ function pieDataset(obj) {
 
 export default function Dashboard() {
   const { selectedCompanyId, selectedCompany } = useCompany();
+  const money = (v) => formatMoney(v, selectedCompany?.currency);
   const [data, setData] = useState(null);
   const [cashRunway, setCashRunway] = useState(null);
   const [loading, setLoading] = useState(false);
