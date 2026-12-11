@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { NavLink } from "react-router-dom";
 
 const NAV_ITEMS = [
@@ -14,9 +15,9 @@ const NAV_ITEMS = [
   { to: "/settings", label: "Settings", icon: "⚙️" },
 ];
 
-export default function Sidebar() {
+function SidebarContent({ onNavigate }) {
   return (
-    <aside className="hidden w-64 shrink-0 flex-col border-r border-ink-100 bg-cream-50 p-4 md:flex">
+    <>
       <div className="mb-8 flex items-center gap-2 px-2">
         <p className="font-display text-lg font-semibold text-ink-900 leading-tight">AIBHA</p>
       </div>
@@ -25,6 +26,7 @@ export default function Sidebar() {
           <NavLink
             key={item.to}
             to={item.to}
+            onClick={onNavigate}
             className={({ isActive }) =>
               `flex items-center gap-3 rounded-full px-3 py-2 text-sm font-medium transition ${
                 isActive
@@ -39,6 +41,33 @@ export default function Sidebar() {
         ))}
       </nav>
       <p className="px-2 text-xs text-ink-300">v1.0.0 · SME Edition</p>
-    </aside>
+    </>
+  );
+}
+
+// Desktop: a fixed sidebar. Below the md breakpoint it's hidden, and the same links open as a
+// slide-out drawer from the top bar's menu button (`open` / `onClose`).
+export default function Sidebar({ open = false, onClose = () => {} }) {
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  return (
+    <>
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-ink-100 bg-cream-50 p-4 md:flex">
+        <SidebarContent />
+      </aside>
+      {open && (
+        <div className="fixed inset-0 z-40 flex md:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
+          <button className="absolute inset-0 bg-ink-900/40" onClick={onClose} aria-label="Close menu" />
+          <aside className="relative flex w-64 flex-col bg-cream-50 p-4 shadow-xl">
+            <SidebarContent onNavigate={onClose} />
+          </aside>
+        </div>
+      )}
+    </>
   );
 }
