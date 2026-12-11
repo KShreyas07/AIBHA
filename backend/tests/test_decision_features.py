@@ -2,7 +2,7 @@
 Goal Tracking, Digital Twin, AI CFO chat memory and the multi-agent briefing. These run
 with OPENAI_API_KEY unset (see conftest), so they exercise the rule-based paths."""
 import uuid
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
@@ -12,6 +12,8 @@ from app.services.agent_service import _ordinal
 from app.services.data_processing_service import recompute_engineered_features
 from app.services.goal_service import _progress
 from tests.conftest import TestingSessionLocal
+
+FUTURE = (date.today() + timedelta(days=180)).isoformat()  # goal dates must be in the future
 
 # Growing revenue, rising cash, low debt.
 HEALTHY = {
@@ -111,18 +113,18 @@ def test_goal_crud_and_validation(client, auth_headers, seed):
     url = f"/api/goals/{cid}"
 
     pending = client.post(url, json={"label": "Grow revenue", "metric": "revenue",
-                                     "target_value": 20000, "target_date": "2026-12-01"}, headers=auth_headers)
+                                     "target_value": 20000, "target_date": FUTURE}, headers=auth_headers)
     assert pending.status_code == 200
     body = pending.json()
     assert body["baseline_value"] == body["current_value"] == 12000
     assert body["progress_pct"] == 0.0 and body["achieved"] is False
 
     done = client.post(url, json={"label": "Easy target", "metric": "revenue",
-                                  "target_value": 5000, "target_date": "2026-12-01"}, headers=auth_headers).json()
+                                  "target_value": 5000, "target_date": FUTURE}, headers=auth_headers).json()
     assert done["achieved"] is True and done["progress_pct"] == 100.0
 
     bad = client.post(url, json={"label": "Nope", "metric": "headcount",
-                                 "target_value": 1, "target_date": "2026-12-01"}, headers=auth_headers)
+                                 "target_value": 1, "target_date": FUTURE}, headers=auth_headers)
     assert bad.status_code == 400
 
     assert len(client.get(url, headers=auth_headers).json()) == 2

@@ -2,6 +2,7 @@ import { useState } from "react";
 import AppLayout from "../components/AppLayout";
 import api from "../services/api";
 import { useCompany } from "../context/CompanyContext";
+import { IndustryOptions } from "../industries";
 
 const EMPTY_FORM = { name: "", industry: "", country: "", currency: "INR", financial_year: "2026", business_size: "small", employees: 0 };
 
@@ -73,7 +74,9 @@ export default function Companies() {
           </div>
           <div>
             <label className="label">Industry</label>
-            <input className="input" name="industry" required placeholder="Retail, Technology…" value={form.industry} onChange={onChange} />
+            <input className="input" name="industry" required list="industry-options" placeholder="Retail, Technology…" value={form.industry} onChange={onChange} />
+            <IndustryOptions id="industry-options" />
+            <p className="mt-1 text-xs text-ink-400">Pick a suggested industry to get matching benchmarks.</p>
           </div>
           <div>
             <label className="label">Country</label>

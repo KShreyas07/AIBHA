@@ -6,7 +6,7 @@ import HealthGauge from "../components/HealthGauge";
 import api from "../services/api";
 import { useCompany } from "../context/CompanyContext";
 import { formatMoney } from "../money";
-import { CHART_COLORS, baseLineOptions, basePieOptions, dnaRadarDataset, radarOptions } from "../chartSetup";
+import { CHART_COLORS, moneyLineOptions, basePieOptions, dnaRadarDataset, radarOptions } from "../chartSetup";
 
 
 const RISK_COLOR = { Healthy: "text-emerald-600", Warning: "text-amber-600", Critical: "text-red-600" };
@@ -55,6 +55,16 @@ function runwayForecastDataset(points) {
   };
 }
 
+const hasValues = (points) => points.some((p) => p.value != null);
+
+function NoChartData({ what }) {
+  return (
+    <p className="flex h-full items-center justify-center text-center text-sm text-ink-400">
+      No {what} figures uploaded yet.
+    </p>
+  );
+}
+
 function pieDataset(obj) {
   return {
     labels: Object.keys(obj),
@@ -71,6 +81,7 @@ function pieDataset(obj) {
 export default function Dashboard() {
   const { selectedCompanyId, selectedCompany } = useCompany();
   const money = (v) => formatMoney(v, selectedCompany?.currency);
+  const lineOptions = moneyLineOptions(selectedCompany?.currency);
   const [data, setData] = useState(null);
   const [cashRunway, setCashRunway] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -199,7 +210,11 @@ export default function Dashboard() {
             <div className="card lg:col-span-2">
               <p className="mb-3 text-sm font-medium text-ink-700">Revenue Trend</p>
               <div className="h-52">
-                <Line data={trendDataset(data.charts.revenue_trend, "Revenue", CHART_COLORS.brand)} options={baseLineOptions} />
+                {hasValues(data.charts.revenue_trend) ? (
+                  <Line data={trendDataset(data.charts.revenue_trend, "Revenue", CHART_COLORS.brand)} options={lineOptions} />
+                ) : (
+                  <NoChartData what="revenue" />
+                )}
               </div>
             </div>
           </div>
@@ -254,7 +269,7 @@ export default function Dashboard() {
                 </div>
                 <div className="h-56 md:col-span-2">
                   {cashRunway.forecast_points.length > 0 ? (
-                    <Line data={runwayForecastDataset(cashRunway.forecast_points)} options={baseLineOptions} />
+                    <Line data={runwayForecastDataset(cashRunway.forecast_points)} options={lineOptions} />
                   ) : (
                     <p className="flex h-full items-center justify-center text-center text-sm text-ink-500">
                       Not enough history yet to forecast a cash trajectory — at least 3 months of data are needed.
@@ -269,19 +284,31 @@ export default function Dashboard() {
             <div className="card">
               <p className="mb-3 text-sm font-medium text-ink-700">Profit Trend</p>
               <div className="h-48">
-                <Line data={trendDataset(data.charts.profit_trend, "Profit", CHART_COLORS.green)} options={baseLineOptions} />
+                {hasValues(data.charts.profit_trend) ? (
+                  <Line data={trendDataset(data.charts.profit_trend, "Profit", CHART_COLORS.green)} options={lineOptions} />
+                ) : (
+                  <NoChartData what="profit" />
+                )}
               </div>
             </div>
             <div className="card">
               <p className="mb-3 text-sm font-medium text-ink-700">Expense Trend</p>
               <div className="h-48">
-                <Line data={trendDataset(data.charts.expense_trend, "Expenses", CHART_COLORS.amber)} options={baseLineOptions} />
+                {hasValues(data.charts.expense_trend) ? (
+                  <Line data={trendDataset(data.charts.expense_trend, "Expenses", CHART_COLORS.amber)} options={lineOptions} />
+                ) : (
+                  <NoChartData what="expense" />
+                )}
               </div>
             </div>
             <div className="card">
               <p className="mb-3 text-sm font-medium text-ink-700">Cash Flow Trend</p>
               <div className="h-48">
-                <Line data={trendDataset(data.charts.cash_flow_trend, "Cash Balance", CHART_COLORS.slate)} options={baseLineOptions} />
+                {hasValues(data.charts.cash_flow_trend) ? (
+                  <Line data={trendDataset(data.charts.cash_flow_trend, "Cash Balance", CHART_COLORS.slate)} options={lineOptions} />
+                ) : (
+                  <NoChartData what="cash balance" />
+                )}
               </div>
             </div>
             <div className="card">

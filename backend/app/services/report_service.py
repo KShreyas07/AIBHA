@@ -1,4 +1,5 @@
 import io
+from xml.sax.saxutils import escape  # Paragraph parses mini-HTML, so user/LLM text must be escaped
 from datetime import datetime
 
 from reportlab.lib import colors
@@ -13,8 +14,14 @@ from app.models.company import Company
 from app.models.forecast import Forecast
 from app.models.recommendation import Recommendation
 from app.models.report import Report
+from app.services.agent_service import run_briefing
+from app.services.cash_runway_service import get_cash_runway
 from app.services.data_processing_service import get_company_financial_dataframe
+from app.services.goal_service import list_goals
 from app.services.prediction_service import get_latest_prediction
+from app.utils.money import format_money
+
+PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 
 
 def _fmt(value, spec: str, suffix: str = "") -> str:
@@ -30,7 +37,8 @@ def generate_report(db: Session, company: Company) -> Report:
     features = summarize_features(df)
     prediction = get_latest_prediction(db, company.id)
     recommendations = (
-        db.query(Recommendation).filter(Recommendation.company_id == company.id).order_by(Recommendation.priority).all()
+        sorted(db.query(Recommendation).filter(Recommendation.company_id == company.id).all(),
+               key=lambda r: PRIORITY_ORDER.get(r.priority, 1))
     )
     forecasts = (
         db.query(Forecast).filter(Forecast.company_id == company.id, Forecast.metric == "revenue").order_by(Forecast.period).limit(6).all()
@@ -110,9 +118,38 @@ def generate_report(db: Session, company: Company) -> Report:
     story.append(Paragraph("AI Recommendations", styles["Heading2"]))
     if recommendations:
         for rec in recommendations:
-            story.append(Paragraph(f"• [{rec.priority.upper()}] {rec.text}", styles["Normal"]))
+            story.append(Paragraph(f"• [{rec.priority.upper()}] {escape(rec.text)}", styles["Normal"]))
     else:
         story.append(Paragraph("No recommendations generated yet.", styles["Normal"]))
+    story.append(Spacer(1, 0.4 * cm))
+
+    story.append(Paragraph("Cash Runway", styles["Heading2"]))
+    try:
+        runway = get_cash_runway(db, company.id)
+        months = ("stable or growing, with no runway limit" if runway["runway_months"] is None
+                  else f"{runway['runway_months']} months ({runway['severity']})")
+        story.append(Paragraph(
+            f"Cash {format_money(runway['current_cash'], company.currency)}; average monthly burn "
+            f"{format_money(runway['avg_monthly_burn'], company.currency)}; runway {months}.", styles["Normal"]))
+    except ValueError as exc:  # e.g. no cash balance uploaded
+        story.append(Paragraph(f"{escape(str(exc))}.", styles["Normal"]))
+    story.append(Spacer(1, 0.4 * cm))
+
+    story.append(Paragraph("Goals", styles["Heading2"]))
+    goals = list_goals(db, company.id)
+    for g in goals:
+        status = ("achieved" if g["achieved"] else "on track" if g["on_track"]
+                  else "off track" if g["on_track"] is False else "progress can't be projected yet")
+        story.append(Paragraph(
+            f"• {escape(g['label'])}: {g['progress_pct']:.0f}% of the way to {format_money(g['target_value'], company.currency)}, "
+            f"{status} for {g['target_date']}.", styles["Normal"]))
+    if not goals:
+        story.append(Paragraph("No goals set yet.", styles["Normal"]))
+    story.append(Spacer(1, 0.4 * cm))
+
+    story.append(Paragraph("AI Briefing", styles["Heading2"]))
+    briefing = run_briefing(db, company)
+    story.append(Paragraph(f"<b>{briefing['overall_verdict']}.</b> {escape(briefing['executive_summary'])}", styles["Normal"]))
 
     doc.build(story)
 

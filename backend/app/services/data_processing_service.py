@@ -28,6 +28,21 @@ def _parse_upload_file(upload: Upload) -> pd.DataFrame:
     return parse_tabular_file(upload.file_path)
 
 
+def _friendly_error(exc: Exception, file_type: str) -> str:
+    """The message a user sees for a failed upload; the full exception is still logged."""
+    if isinstance(exc, UnicodeDecodeError):
+        return "Couldn't read this file as text. Save it as a CSV (UTF-8) or an Excel file and upload it again."
+    if isinstance(exc, pd.errors.EmptyDataError):
+        return "The file is empty."
+    if isinstance(exc, pd.errors.ParserError):
+        return "The file's rows don't line up with its header row. Check for stray commas or merged cells."
+    if isinstance(exc, ValueError):
+        return str(exc)  # raised by our own parsing and cleaning, already written for users
+    if file_type == "pdf":
+        return "Couldn't read this PDF. Upload a text-based (not scanned) PDF, or a CSV or Excel file instead."
+    return "Couldn't process this file. Check it's a CSV, Excel or text-based PDF with a date column and one row per month."
+
+
 def process_upload(db: Session, upload: Upload) -> None:
     """Parse one uploaded file, clean it, and merge its columns into the company's
     monthly FinancialData rows (only overwriting fields the file actually provided)."""
@@ -61,7 +76,7 @@ def process_upload(db: Session, upload: Upload) -> None:
     except Exception as exc:  # noqa: BLE001 - surface any parsing/cleaning failure to the user
         db.rollback()
         upload.status = "failed"
-        upload.error_message = str(exc)[:1000]
+        upload.error_message = _friendly_error(exc, upload.file_type)[:1000]
         db.commit()
         logger.exception("Failed to process upload %s", upload.id)
 

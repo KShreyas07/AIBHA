@@ -1,12 +1,15 @@
 import { Link } from "react-router-dom";
 
 const FEATURES = [
-  { icon: "📊", title: "Business Health Score", desc: "A 0-100 score across revenue, profit, cash, inventory, debt, and customer growth." },
-  { icon: "🔮", title: "AI Forecasting", desc: "6 and 12-month projections for revenue, profit, expenses, and cash flow." },
-  { icon: "⚠️", title: "Risk Detection", desc: "Automatic detection of cash flow issues, debt risk, and revenue decline." },
-  { icon: "💡", title: "AI Recommendations", desc: "GPT-powered, data-grounded suggestions to improve your business." },
-  { icon: "📈", title: "Industry Benchmarking", desc: "See how you stack up against industry-average margins and ratios." },
-  { icon: "💬", title: "Chat Assistant", desc: "Ask questions about your business in plain English." },
+  { icon: "📊", title: "Business Health Score", desc: "A 0-100 score across growth, profit, cash, inventory, debt and customers, validated against real outcomes." },
+  { icon: "💡", title: "AI Action Planner", desc: "Recommendations ranked by estimated yearly impact, with confidence and effort for each." },
+  { icon: "🏦", title: "Cash Runway Warning", desc: "How many months your cash lasts at the current burn rate, with an alert before it gets tight." },
+  { icon: "🔮", title: "Forecasting", desc: "6 and 12-month projections for revenue, profit, expenses and cash, from the best model for your data." },
+  { icon: "🧪", title: "Digital Twin", desc: "Try a price rise, a cost cut or new funding and see what it does to your score before you commit." },
+  { icon: "🎯", title: "Goal Tracking", desc: "Set a target and see whether you're on track to hit it by your deadline." },
+  { icon: "🧭", title: "AI Briefing", desc: "Four specialist agents review cash, risk, growth and goals, then sum it up in one briefing." },
+  { icon: "💬", title: "AI CFO", desc: "Ask about your numbers in plain English; it remembers the conversation." },
+  { icon: "📈", title: "Industry Benchmarking", desc: "See how your margins and ratios compare with your industry's averages." },
 ];
 
 const STATS = [

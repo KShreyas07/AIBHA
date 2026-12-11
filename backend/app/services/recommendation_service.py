@@ -2,7 +2,7 @@ import uuid
 
 from sqlalchemy.orm import Session
 
-from app.ml.feature_engineering import summarize_features
+from app.ml.feature_engineering import apply_industry, summarize_features
 from app.models.company import Company
 from app.models.recommendation import Recommendation
 from app.services.data_processing_service import get_company_financial_dataframe
@@ -126,7 +126,7 @@ def generate_recommendations(db: Session, company: Company) -> list[Recommendati
     if df.empty:
         raise ValueError("No processed financial data available for this company yet")
 
-    features = summarize_features(df)
+    features = apply_industry(summarize_features(df), company.industry)
     prediction = get_latest_prediction(db, company.id)
     risks = prediction.risks if prediction else []
 

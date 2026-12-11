@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import AppLayout from "../components/AppLayout";
 import api from "../services/api";
 import { useCompany } from "../context/CompanyContext";
+import { BENCHMARK_INDUSTRIES } from "../industries";
 import { formatMoney } from "../money";
 
 const METRIC_LABELS = {
@@ -49,7 +50,15 @@ export default function Analytics() {
       <h1 className="mb-6 text-2xl font-semibold text-ink-900">Analytics</h1>
 
       <div className="card mb-6">
-        <h2 className="mb-3 font-semibold text-ink-900">Industry Benchmarking</h2>
+        <h2 className="mb-1 font-semibold text-ink-900">Industry Benchmarking</h2>
+        {benchmark && (
+          <p className="mb-3 text-xs text-ink-400">
+            {benchmark.compared_with
+              ? `Compared with ${benchmark.compared_with} industry averages.`
+              : `There are no benchmarks for “${benchmark.industry}”, so this compares with general SME averages. ` +
+                `Benchmarks exist for ${BENCHMARK_INDUSTRIES.join(", ")}.`}
+          </p>
+        )}
         {error && !benchmark && <p className="text-sm text-ink-400">{error}</p>}
         {benchmark && (
           <div className="space-y-4">

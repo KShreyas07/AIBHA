@@ -15,6 +15,11 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    // FastAPI validation errors arrive as a list of objects; pages render `detail` as text, so flatten it.
+    const detail = error.response?.data?.detail;
+    if (Array.isArray(detail)) {
+      error.response.data.detail = detail.map((d) => String(d.msg).replace(/^Value error, /, "")).join("; ");
+    }
     if (error.response?.status === 401) {
       localStorage.removeItem("bha_token");
       localStorage.removeItem("bha_user");

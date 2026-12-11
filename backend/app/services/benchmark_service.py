@@ -40,4 +40,6 @@ def get_benchmark(db: Session, company: Company) -> dict:
             "percentile": percentile,
         }
 
-    return {"industry": company.industry, "metrics": results}
+    matched = industry_key in INDUSTRY_BENCHMARKS and industry_key != "default"
+    # None means no industry match, so the comparison used general SME averages.
+    return {"industry": company.industry, "compared_with": industry_key.title() if matched else None, "metrics": results}

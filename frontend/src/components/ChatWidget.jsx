@@ -137,6 +137,7 @@ export default function ChatWidget() {
         <input
           className="input"
           placeholder={selectedCompanyId ? "Ask about your business…" : "Select a company first"}
+          maxLength={2000}
           value={input}
           disabled={!selectedCompanyId}
           onChange={(e) => setInput(e.target.value)}

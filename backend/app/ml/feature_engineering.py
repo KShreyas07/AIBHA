@@ -37,6 +37,17 @@ def engineer_features(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+# Industries where inventory isn't a meaningful health dimension; their inventory figures are left out
+# of scoring, risks and advice exactly like data that was never uploaded.
+INVENTORY_LIGHT_INDUSTRIES = {"services"}
+
+
+def apply_industry(features: dict, industry: str) -> dict:
+    if industry.strip().lower() in INVENTORY_LIGHT_INDUSTRIES:
+        return {**features, "inventory_turnover": None}
+    return features
+
+
 def summarize_features(df: pd.DataFrame) -> dict:
     """Aggregate figures used across dashboard/health-score/report: latest month values
     plus trailing averages. A figure the company never uploaded is None, never 0."""

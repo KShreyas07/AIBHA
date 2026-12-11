@@ -3,9 +3,10 @@ import uuid
 from sqlalchemy.orm import Session
 
 from app.ml.classification import get_classifier
-from app.ml.feature_engineering import summarize_features
+from app.ml.feature_engineering import apply_industry, summarize_features
 from app.ml.health_score import calculate_health_score
 from app.ml.risk_detection import detect_risks
+from app.models.company import Company
 from app.models.prediction import Prediction
 from app.services.data_processing_service import get_company_financial_dataframe
 
@@ -15,7 +16,7 @@ def run_prediction(db: Session, company_id: uuid.UUID) -> Prediction:
     if df.empty:
         raise ValueError("No processed financial data available for this company yet")
 
-    features = summarize_features(df)
+    features = apply_industry(summarize_features(df), db.get(Company, company_id).industry)
     classifier = get_classifier()
     classification = classifier.predict(features)
     health = calculate_health_score(features)

@@ -3,7 +3,7 @@ import { Line } from "react-chartjs-2";
 import AppLayout from "../components/AppLayout";
 import api from "../services/api";
 import { useCompany } from "../context/CompanyContext";
-import { CHART_COLORS, baseLineOptions } from "../chartSetup";
+import { CHART_COLORS, moneyLineOptions } from "../chartSetup";
 
 const METRICS = [
   { value: "revenue", label: "Revenue" },
@@ -13,7 +13,7 @@ const METRICS = [
 ];
 
 export default function Forecast() {
-  const { selectedCompanyId } = useCompany();
+  const { selectedCompanyId, selectedCompany } = useCompany();
   const [metric, setMetric] = useState("revenue");
   const [horizon, setHorizon] = useState(6);
   const [result, setResult] = useState(null);
@@ -103,7 +103,7 @@ export default function Forecast() {
       {result && (
         <div className="card">
           <div className="h-96">
-            <Line data={chartData} options={baseLineOptions} />
+            <Line data={chartData} options={moneyLineOptions(selectedCompany?.currency)} />
           </div>
         </div>
       )}

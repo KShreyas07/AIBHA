@@ -3,7 +3,8 @@ import uuid
 
 from sqlalchemy.orm import Session
 
-from app.ml.feature_engineering import summarize_features
+from app.ml.feature_engineering import apply_industry, summarize_features
+from app.models.company import Company
 from app.ml.health_score import calculate_health_score
 from app.ml.simulation import apply_levers, compute_ratios, estimate_runway
 from app.services.cash_runway_service import BURN_TRAILING_MONTHS
@@ -42,14 +43,15 @@ def run_simulation(
     if df.empty:
         raise ValueError("No processed financial data available for this company yet")
 
-    baseline_features = summarize_features(df)
+    industry = db.get(Company, company_id).industry
+    baseline_features = apply_industry(summarize_features(df), industry)
     baseline_health = calculate_health_score(baseline_features)
     baseline_burn = _burn_rate(df)
     baseline_runway = estimate_runway(baseline_features["cash_balance"], baseline_burn)
 
     latest_row = df.iloc[-1].to_dict()
     simulated_row = apply_levers(latest_row, revenue_change_pct, expenses_change_pct, debt_change_pct, cash_injection)
-    simulated_features = compute_ratios(simulated_row)
+    simulated_features = apply_industry(compute_ratios(simulated_row), industry)
     # Trend metrics carry through unchanged — see app/ml/simulation.py docstring.
     simulated_features["revenue_growth_pct"] = baseline_features["revenue_growth_pct"]
     simulated_features["customer_growth_rate"] = baseline_features["customer_growth_rate"]

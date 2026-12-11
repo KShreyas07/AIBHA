@@ -124,6 +124,7 @@ export default function Goals() {
           <label className="label">Target Date</label>
           <input
             type="date"
+            min={new Date(Date.now() + 86400000).toISOString().slice(0, 10)}
             className="input"
             value={form.target_date}
             onChange={(e) => setForm({ ...form, target_date: e.target.value })}

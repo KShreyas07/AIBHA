@@ -6,6 +6,7 @@ category) produced "Cash Runway Critical: 0 months", a high "Cash Flow Issues" r
 fields were stored and scored as zero.
 """
 import uuid
+from datetime import date, timedelta
 
 import pandas as pd
 import pytest
@@ -15,6 +16,8 @@ from app.ml.health_score import calculate_health_score
 from app.models.upload import Upload
 from app.services.data_processing_service import process_upload
 from tests.conftest import TestingSessionLocal
+
+FUTURE = (date.today() + timedelta(days=180)).isoformat()  # goal dates must be in the future
 
 # Profitable and growing ~5%/month, but no cash, balance-sheet, inventory or customer columns.
 INCOME_ONLY = (
@@ -124,7 +127,7 @@ def test_every_page_still_renders_with_missing_fields(client, auth_headers, inco
     answer = client.post("/api/chat", headers=h, json={"company_id": cid, "message": "What's my cash runway?"}).json()["answer"]
     assert "cash balance" in answer
     goal = client.post(f"/api/goals/{cid}", headers=h, json={"label": "Cash", "metric": "cash_flow",
-                                                             "target_value": 5000, "target_date": "2026-12-01"})
+                                                             "target_value": 5000, "target_date": FUTURE})
     assert goal.status_code == 400
 
 

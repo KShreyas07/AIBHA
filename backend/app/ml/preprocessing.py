@@ -38,6 +38,8 @@ def clean_dataframe(df: pd.DataFrame, currency: str = "USD") -> pd.DataFrame:
 
     df["period"] = pd.to_datetime(df["period"], errors="coerce")
     df = df.dropna(subset=["period"])
+    if df.empty:
+        raise ValueError("No rows with a readable date — check the date column (e.g. 2026-01-01 or Jan 2026)")
     df["period"] = df["period"].dt.to_period("M").dt.to_timestamp()
 
     for field in NUMERIC_FIELDS:

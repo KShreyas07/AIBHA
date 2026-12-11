@@ -1,7 +1,9 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, StringConstraints
 
 
 class RiskItem(BaseModel):
@@ -53,7 +55,7 @@ class RecommendationOut(BaseModel):
 
 class ChatRequest(BaseModel):
     company_id: uuid.UUID
-    message: str
+    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 
 
 class ChatResponse(BaseModel):

@@ -160,7 +160,7 @@ def _goals_agent(context: dict) -> dict:
     if off_track:
         return {
             "agent": "Goals Agent",
-            "severity": "high" if len(off_track) == len(goals) else "medium",
+            "severity": "medium",  # a missed goal deserves attention, but isn't a financial emergency on its own
             "summary": f"{len(off_track)} of {len(goals)} goal(s) are off track: " + "; ".join(f'"{g["label"]}"' for g in off_track) + ".",
             "recommendation": f'Revisit "{off_track[0]["label"]}" — at the current trajectory it will miss its target date.',
         }
@@ -219,11 +219,15 @@ def run_briefing(db: Session, company: Company) -> dict:
     if not executive_summary:
         ranked = sorted(findings, key=lambda f: SEVERITY_RANK[f["severity"]], reverse=True)
         top = ranked[0]
-        rest = " ".join(f"{f['agent']}: {f['summary']}" for f in ranked[1:])
-        executive_summary = (
-            f"Overall status: {overall_verdict}. The most pressing issue is from the {top['agent']}: "
-            f"{top['summary']} {top['recommendation']} {rest}"
-        )
+        if top["severity"] == "low":
+            executive_summary = f"Overall status: {overall_verdict}. No agent flagged anything that needs attention. " + \
+                " ".join(f"{f['agent']}: {f['summary']}" for f in ranked)
+        else:
+            rest = " ".join(f"{f['agent']}: {f['summary']}" for f in ranked[1:])
+            executive_summary = (
+                f"Overall status: {overall_verdict}. The most pressing issue is from the {top['agent']}: "
+                f"{top['summary']} {top['recommendation']} {rest}"
+            )
 
     return {
         "overall_verdict": overall_verdict,

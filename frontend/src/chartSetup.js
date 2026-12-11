@@ -13,6 +13,7 @@ import {
   Legend,
   Filler,
 } from "chart.js";
+import { formatMoney } from "./money";
 
 ChartJS.register(
   CategoryScale, LinearScale, RadialLinearScale, PointElement, LineElement, BarElement,
@@ -39,6 +40,15 @@ export const baseLineOptions = {
   },
 };
 
+// Line charts of money: y-axis ticks in the company's currency (Indian grouping for INR).
+export const moneyLineOptions = (currency) => ({
+  ...baseLineOptions,
+  scales: {
+    ...baseLineOptions.scales,
+    y: { ...baseLineOptions.scales.y, ticks: { ...baseLineOptions.scales.y.ticks, callback: (v) => formatMoney(v, currency) } },
+  },
+});
+
 export const basePieOptions = {
   responsive: true,
   maintainAspectRatio: false,
@@ -62,7 +72,8 @@ export const DNA_AXES = [
 // A component with no uploaded data is null: it plots as a gap and its label says so,
 // rather than drawing as 0% (which would look like bad health).
 const dnaPct = (breakdown, a) => (breakdown?.[a.key] == null ? null : Math.round((breakdown[a.key] / a.max) * 100));
-const dnaLabels = (breakdown) => DNA_AXES.map((a) => (breakdown?.[a.key] == null ? `${a.label} (no data)` : a.label));
+// "n/a" covers both data that was never uploaded and inventory for a services company.
+const dnaLabels = (breakdown) => DNA_AXES.map((a) => (breakdown?.[a.key] == null ? `${a.label} (n/a)` : a.label));
 
 export function dnaRadarDataset(breakdown) {
   return {

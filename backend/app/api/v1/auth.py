@@ -4,8 +4,8 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.database.session import get_db
 from app.models.user import User
-from app.schemas.user import UserRegister, UserLogin, UserOut, Token
-from app.services.auth_service import register_user, authenticate_user, issue_token, AuthError
+from app.schemas.user import PasswordChange, UserRegister, UserLogin, UserOut, Token
+from app.services.auth_service import register_user, authenticate_user, change_password, issue_token, AuthError
 
 router = APIRouter()
 
@@ -34,6 +34,14 @@ def login(payload: UserLogin, db: Session = Depends(get_db)) -> Token:
 def logout() -> None:
     # Stateless JWT: logout is handled client-side by discarding the token.
     return None
+
+
+@router.post("/change-password", status_code=status.HTTP_204_NO_CONTENT)
+def update_password(payload: PasswordChange, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)) -> None:
+    try:
+        change_password(db, current_user, payload.current_password, payload.new_password)
+    except AuthError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
 
 @router.get("/me", response_model=UserOut)

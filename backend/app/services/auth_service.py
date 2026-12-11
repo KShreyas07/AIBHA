@@ -38,5 +38,12 @@ def authenticate_user(db: Session, email: str, password: str) -> User:
     return user
 
 
+def change_password(db: Session, user: User, current_password: str, new_password: str) -> None:
+    if not verify_password(current_password, user.hashed_password):
+        raise AuthError("Current password is incorrect")
+    user.hashed_password = hash_password(new_password)
+    db.commit()
+
+
 def issue_token(user: User) -> str:
     return create_access_token(subject=str(user.id))
