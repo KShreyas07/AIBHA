@@ -132,3 +132,22 @@ def test_report_covers_runway_goals_and_briefing(client, auth_headers, seed):
         text = "\n".join(page.extract_text() or "" for page in doc.pages)
     for section in ("Cash Runway", "Goals", "AI Briefing", "R&D budget <review>"):
         assert section in text, section
+
+
+def test_one_financial_row_per_company_month(client, auth_headers):
+    # Two uploads processed at once used to create each month twice; the database now refuses that.
+    import uuid as _uuid
+    from datetime import date as _date
+    from sqlalchemy.exc import IntegrityError
+    from app.models.financial_data import FinancialData
+    from tests.conftest import TestingSessionLocal
+
+    cid = _uuid.UUID(_company(client, auth_headers))
+    db = TestingSessionLocal()
+    try:
+        db.add_all([FinancialData(company_id=cid, period=_date(2026, 1, 1), revenue=100),
+                    FinancialData(company_id=cid, period=_date(2026, 1, 1), cash_balance=50)])
+        with pytest.raises(IntegrityError):
+            db.commit()
+    finally:
+        db.close()

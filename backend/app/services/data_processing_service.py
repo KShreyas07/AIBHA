@@ -50,6 +50,9 @@ def process_upload(db: Session, upload: Upload) -> None:
     db.commit()
 
     try:
+        # Lock the company row so two uploads for one company (e.g. an income statement and a balance
+        # sheet sent a moment apart) are merged one after the other instead of both creating each month.
+        db.query(Company).filter(Company.id == upload.company_id).with_for_update().one()
         raw_df = _parse_upload_file(upload)
         clean_df = clean_dataframe(raw_df, upload.company.currency)
 
@@ -70,8 +73,9 @@ def process_upload(db: Session, upload: Upload) -> None:
 
         upload.status = "processed"
         upload.error_message = None
-        db.commit()
+        db.flush()  # sessions have autoflush off, and the ratio recompute must see the new rows
         recompute_engineered_features(db, upload.company_id)
+        db.commit()  # saves rows, ratios and status together, and releases the lock
         logger.info("Processed upload %s (%s rows)", upload.id, len(clean_df))
     except Exception as exc:  # noqa: BLE001 - surface any parsing/cleaning failure to the user
         db.rollback()

@@ -1,7 +1,7 @@
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import String, Numeric, Date, DateTime, ForeignKey, func
+from sqlalchemy import String, Numeric, Date, DateTime, ForeignKey, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -13,6 +13,7 @@ class FinancialData(Base):
     data processing engine after cleaning and feature engineering."""
 
     __tablename__ = "financial_data"
+    __table_args__ = (UniqueConstraint("company_id", "period", name="uq_financial_data_company_period"),)
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     company_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("companies.id", ondelete="CASCADE"), nullable=False)
