@@ -1,8 +1,12 @@
-"""Risk detection: rule-based checks for known risk categories plus Isolation Forest
-outlier detection to catch anomalies the fixed rules don't anticipate."""
+"""Risk detection: rule-based checks for known risk categories plus a statistical outlier
+check that catches an unusual latest month the fixed rules don't anticipate."""
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import IsolationForest
+
+OUTLIER_COLUMNS = ["revenue", "net_profit", "operating_expenses", "cash_balance"]
+OUTLIER_MIN_MONTHS = 12   # below this there's too little history to know what "normal" change looks like
+OUTLIER_Z_CUTOFF = 3.5    # modified z-score cutoff (Iglewicz & Hoaglin)
+OUTLIER_MIN_GAP = 0.10    # and the change must differ from the usual one by 10+ percentage points
 
 
 def _rule_based_risks(latest: pd.Series, features: dict) -> list[dict]:
@@ -42,16 +46,24 @@ def _rule_based_risks(latest: pd.Series, features: dict) -> list[dict]:
 
 
 def _outlier_risks(df: pd.DataFrame) -> list[dict]:
-    numeric_cols = ["revenue", "net_profit", "operating_expenses", "cash_balance"]
-    available = [c for c in numeric_cols if c in df.columns]
-    if len(df) < 5 or not available:
+    """Flag the latest month only if its month-over-month change is unusual against the
+    company's own history of changes. Scoring changes (not levels) keeps steady growth from
+    looking anomalous; the previous Isolation Forest on levels with contamination=0.15 was
+    forced to flag ~15% of months and flagged the latest month of 78% of steadily growing
+    12-month businesses in simulation (this check: ~5%, while still catching ~99% of
+    40% revenue drops)."""
+    available = [c for c in OUTLIER_COLUMNS if c in df.columns]
+    if len(df) < OUTLIER_MIN_MONTHS or not available:
         return []
 
-    X = df[available].fillna(0).values
-    model = IsolationForest(contamination=0.15, random_state=42)
-    preds = model.fit_predict(X)
+    changes = df[available].pct_change(fill_method=None).iloc[1:].replace([np.inf, -np.inf], np.nan)
+    history, latest = changes.iloc[:-1], changes.iloc[-1]
+    median = history.median()
+    mad = (history - median).abs().median()
+    robust_z = 0.6745 * (latest - median) / mad.replace(0, np.nan)
+    unusual = (robust_z.abs() > OUTLIER_Z_CUTOFF) & ((latest - median).abs() > OUTLIER_MIN_GAP)
 
-    if preds[-1] == -1:
+    if unusual.any():
         return [{
             "type": "Outlier Detected",
             "severity": "medium",

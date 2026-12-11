@@ -41,3 +41,40 @@ def test_risk_detection_returns_list():
     features = summarize_features(df)
     risks = detect_risks(df, features)
     assert isinstance(risks, list)
+
+
+def _growing_business(months: int) -> pd.DataFrame:
+    """Steady ~3%/month growth with a small deterministic wobble — nothing unusual."""
+    wobble = [1.0, 1.02, 0.99, 1.01, 0.98, 1.015]
+    revenue = [10000 * 1.03 ** i * wobble[i % len(wobble)] for i in range(months)]
+    return pd.DataFrame({
+        "period": pd.date_range("2024-01-01", periods=months, freq="MS"),
+        "revenue": revenue,
+        "net_profit": [r * 0.2 for r in revenue],
+        "operating_expenses": [r * 0.5 for r in revenue],
+        "cash_balance": [5000 + sum(revenue[: i + 1]) * 0.1 for i in range(months)],
+    })
+
+
+def _has_outlier(df: pd.DataFrame) -> bool:
+    df = engineer_features(df)
+    return any(r["type"] == "Outlier Detected" for r in detect_risks(df, summarize_features(df)))
+
+
+def test_steady_growth_is_not_flagged_as_outlier():
+    # The old detector flagged the latest month of most growing businesses; more history made it worse.
+    for months in (6, 12, 24, 36):
+        assert not _has_outlier(_growing_business(months)), months
+
+
+def test_sudden_latest_month_drop_is_flagged():
+    df = _growing_business(18)
+    df.loc[df.index[-1], ["revenue", "net_profit"]] *= [0.6, 0.2]
+    assert _has_outlier(df)
+
+
+def test_outlier_check_needs_a_year_of_history():
+    df = _growing_business(8)
+    df.loc[df.index[-1], ["revenue", "net_profit"]] *= [0.6, 0.2]
+    assert not _has_outlier(df)  # too little history to judge; the Revenue Drop rule covers this instead
+    assert any(r["type"] == "Revenue Drop" for r in detect_risks(engineer_features(df), summarize_features(engineer_features(df))))
