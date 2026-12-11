@@ -302,7 +302,7 @@ const archSection = [
       ["Classification / Risk", "scikit-learn, XGBoost, LightGBM, CatBoost, SHAP; robust (median/MAD) outlier check"],
       ["Forecasting", "Prophet, statsmodels (ARIMA), scikit-learn (linear trend)"],
       ["LLM features", "OpenAI GPT API (recommendations, CFO assistant, multi-agent briefing), each with a rule-based fallback"],
-      ["Testing", "pytest (66 automated tests)"],
+      ["Testing", "pytest (70 automated tests)"],
       ["Deployment", "Docker, Docker Compose"],
     ],
     [1600, 4200]
@@ -810,7 +810,7 @@ const decisionSection = [
 
   h2("6.8 Verification"),
   p(
-    "The decision-support layer and these fixes are covered by automated tests (66 in the full suite). They " +
+    "The decision-support layer and these fixes are covered by automated tests (70 in the full suite). They " +
       "create healthy, struggling, and partial-data synthetic companies through the real HTTP API and upload " +
       "pipeline, and check runway severity, goal-progress arithmetic, lever effects, missing-data handling, " +
       "outlier behavior, report storage, chat persistence and per-owner privacy, and briefing verdicts. These " +
