@@ -55,6 +55,22 @@ FEATURE_LABELS = {
 # but we don't present it to users as a trustworthy "reason".
 EXPLANATION_EXCLUDED_FEATURES = {"inventory_turnover"}
 
+# The app's features are plain percentages and ratios (margin 15, current ratio 2.0), but the model was
+# trained on the research dataset's normalised ratios (every margin between 0.81 and 0.999), so raw app
+# values fall outside anything it saw. Each input is placed within a plausible app range and swapped for
+# the value at the same quantile of that feature's training distribution: the inverse of the rank-quantile
+# mapping in research/validate_health_score.py. Ranges match the health score's worst..best bounds where it
+# has the feature; all seven features are "higher = more of it" in both scales.
+APP_RANGES = {
+    "current_ratio": (0.0, 3.0),
+    "debt_ratio": (0.0, 1.0),
+    "cash_ratio": (0.0, 2.0),
+    "inventory_turnover": (0.0, 4.0),
+    "operating_margin_pct": (-10.0, 30.0),
+    "profit_margin_pct": (-10.0, 25.0),
+    "revenue_growth_pct": (-20.0, 20.0),
+}
+
 
 class RealDataClassifier:
     """Wraps the LightGBM model trained on real bankruptcy outcomes."""
@@ -64,8 +80,7 @@ class RealDataClassifier:
         with open(META_PATH) as f:
             self._meta = json.load(f)
         self._model_feature_order = self._meta["feature_order"]
-        # A feature the company never uploaded is filled with its training median, not 0.
-        self._fill_values = pd.read_csv(TRAINING_DATA_PATH, usecols=self._model_feature_order).median()
+        self._training = pd.read_csv(TRAINING_DATA_PATH, usecols=self._model_feature_order)
         self._warning_threshold = self._meta["warning_threshold"]
         self._critical_threshold = self._meta["critical_threshold"]
         self._shap_explainer = None  # lazy — shap import/init is relatively expensive
@@ -77,9 +92,16 @@ class RealDataClassifier:
         )
 
     def _row(self, features: dict) -> pd.DataFrame:
-        values = [features.get(f) for f in self._model_feature_order]
-        row = pd.DataFrame([values], columns=self._model_feature_order, dtype=float)
-        return row.fillna(self._fill_values)
+        values = []
+        for f in self._model_feature_order:
+            value = features.get(f)
+            if value is None or pd.isna(value):
+                position = 0.5  # never uploaded: the typical (median) training value, not 0
+            else:
+                lo, hi = APP_RANGES[f]
+                position = min(max((value - lo) / (hi - lo), 0.0), 1.0)
+            values.append(float(self._training[f].quantile(position)))
+        return pd.DataFrame([values], columns=self._model_feature_order)
 
     def predict(self, features: dict) -> dict:
         row = self._row(features)

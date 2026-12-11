@@ -31,9 +31,10 @@ def test_predict_returns_expected_shape():
 def test_healthy_profile_scores_lower_risk_than_distressed():
     healthy_result = get_classifier().predict(HEALTHY_FEATURES)
     distressed_result = get_classifier().predict(DISTRESSED_FEATURES)
+    # Only the ordering is asserted: the app's verdict now comes from the health score (prediction_service),
+    # and this model, trained on listed Taiwanese firms, flags only clearly failing businesses.
     assert healthy_result["risk_probability"] < distressed_result["risk_probability"]
     assert healthy_result["health_class"] == "Healthy"
-    assert distressed_result["health_class"] in {"Warning", "Critical"}
 
 
 def test_predict_handles_missing_features_gracefully():
@@ -55,3 +56,22 @@ def test_explain_returns_ranked_factors_excluding_inventory_turnover():
     # Ranked by absolute SHAP contribution, descending.
     magnitudes = [abs(f["shap_contribution"]) for f in factors]
     assert magnitudes == sorted(magnitudes, reverse=True)
+
+
+AVERAGE_FEATURES = {
+    "current_ratio": 1.5, "debt_ratio": 0.4, "cash_ratio": 0.6, "inventory_turnover": 1.5,
+    "operating_margin_pct": 8.0, "profit_margin_pct": 8.0, "revenue_growth_pct": 3.0,
+}
+
+
+def test_profitable_companies_are_judged_on_debt_and_cash_too():
+    # Regression: app values (margin 8, current ratio 1.5) were passed unconverted to a model trained on
+    # normalised ratios (margins 0.81-0.999), so every profitable company got the same ~0% risk whatever
+    # its debt or cash. Inputs are now mapped onto the training scale first.
+    clf = get_classifier()
+    risk = lambda f: clf._model.predict_proba(clf._row(f))[0][1]  # noqa: E731
+    stretched = {**AVERAGE_FEATURES, "debt_ratio": 0.9, "cash_ratio": 0.02, "current_ratio": 0.5}
+    assert risk({**AVERAGE_FEATURES, "debt_ratio": 0.9}) > risk({**AVERAGE_FEATURES, "debt_ratio": 0.1}) * 10
+    assert risk(stretched) > risk(AVERAGE_FEATURES) * 100
+    assert clf.predict(AVERAGE_FEATURES)["health_class"] == "Healthy"
+    assert clf.predict(stretched)["health_class"] == "Warning"

@@ -151,3 +151,11 @@ def test_one_financial_row_per_company_month(client, auth_headers):
             db.commit()
     finally:
         db.close()
+
+
+def test_verdict_follows_the_validated_health_score(client, auth_headers, seed):
+    from tests.test_decision_features import STRUGGLING
+    for profile, expected in ((HEALTHY, "Healthy"), (STRUGGLING, "Critical")):
+        prediction = client.post(f"/api/predict/{seed(profile)}", headers=auth_headers).json()
+        assert prediction["health_class"] == expected
+        assert prediction["model_used"] == "health_score"
