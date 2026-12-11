@@ -1,62 +1,120 @@
 const {
   Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType,
   Table, TableRow, TableCell, WidthType, BorderStyle, ShadingType,
-  LevelFormat, PageBreak, ExternalHyperlink, VerticalAlign, ImageRun,
+  LevelFormat, PageBreak, ExternalHyperlink, VerticalAlign, ImageRun, SectionType,
 } = require("docx");
 const fs = require("fs");
+
+// `IEEE=1 node generate.js` builds the IEEE conference version (US Letter, two columns, Times 10 pt) from the same
+// text; plain `node generate.js` builds the single-column draft.
+const IEEE = process.env.IEEE === "1";
+const SIZE = IEEE ? 20 : 22;
+const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+const LETTER = (n) => String.fromCharCode(64 + Number(n));
+// IEEE numbers sections I, II... and subsections A, B...; rewrite "Section 6.7" / "Sections 4–5" to match.
+function fixRefs(text) {
+  if (!IEEE) return text;
+  return text.replace(/(Sections? )(\d+)(?:\.(\d+))?(?:–(\d+))?/g,
+    (m, w, a, b, c) => w + ROMAN[a] + (b ? "-" + LETTER(b) : "") + (c ? "–" + ROMAN[c] : ""));
+}
 
 // ---------- helpers ----------
 
 // Figure 1 scaled to the 6.5" text width, keeping the PNG's own aspect ratio.
 const FIG1_PNG = fs.readFileSync(__dirname + "/figure1_architecture.png");
-const FIG1_SIZE = { width: 620, height: Math.round(620 * FIG1_PNG.readUInt32BE(20) / FIG1_PNG.readUInt32BE(16)) };
+const FIG1_W = IEEE ? 600 : 620; // IEEE: spans both columns (7.25" text width); draft: 6.5" text width
+const FIG1_SIZE = { width: FIG1_W, height: Math.round(FIG1_W * FIG1_PNG.readUInt32BE(20) / FIG1_PNG.readUInt32BE(16)) };
 
-const FULL_WIDTH = 9360; // usable width for US Letter, 1" margins
+const FULL_WIDTH = IEEE ? 5040 : 9360; // IEEE column (3.5"), or US Letter with 1" margins
 
 function h1(text) {
-  return new Paragraph({ text, heading: HeadingLevel.HEADING_1, spacing: { before: 360, after: 160 } });
+  if (!IEEE) return new Paragraph({ text, heading: HeadingLevel.HEADING_1, spacing: { before: 360, after: 160 } });
+  const m = text.match(/^(\d+)\.\s+(.*)$/);
+  return new Paragraph({
+    heading: HeadingLevel.HEADING_1, alignment: AlignmentType.CENTER, spacing: { before: 160, after: 80 }, keepNext: true,
+    children: [new TextRun({ text: m ? `${ROMAN[m[1]]}. ${m[2]}` : text, smallCaps: true, size: SIZE, color: "000000" })],
+  });
 }
 function h2(text) {
-  return new Paragraph({ text, heading: HeadingLevel.HEADING_2, spacing: { before: 260, after: 120 } });
+  if (!IEEE) return new Paragraph({ text, heading: HeadingLevel.HEADING_2, spacing: { before: 260, after: 120 } });
+  const m = text.match(/^\d+\.(\d+)\s+(.*)$/);
+  return new Paragraph({
+    heading: HeadingLevel.HEADING_2, spacing: { before: 120, after: 60 }, keepNext: true,
+    children: [new TextRun({ text: m ? `${LETTER(m[1])}. ${m[2]}` : text, italics: true, size: SIZE, color: "000000" })],
+  });
 }
 function h3(text) {
-  return new Paragraph({ text, heading: HeadingLevel.HEADING_3, spacing: { before: 200, after: 100 } });
+  if (!IEEE) return new Paragraph({ text, heading: HeadingLevel.HEADING_3, spacing: { before: 200, after: 100 } });
+  const m = text.match(/^\d+\.\d+\.(\d+)\s+(.*)$/);
+  return new Paragraph({
+    heading: HeadingLevel.HEADING_3, spacing: { before: 80, after: 40 }, indent: { firstLine: 288 }, keepNext: true,
+    children: [new TextRun({ text: m ? `${m[1]}) ${m[2]}:` : text, italics: true, size: SIZE, color: "000000" })],
+  });
 }
+// IEEE body text: justified, first-line indent, no gap between paragraphs.
+const BODY = IEEE
+  ? { alignment: AlignmentType.BOTH, indent: { firstLine: 288 }, spacing: { after: 0, line: 240 } }
+  : { spacing: { after: 160, line: 276 } };
 function p(text, opts = {}) {
-  const runs = Array.isArray(text) ? text : [new TextRun({ text, size: 22 })];
-  return new Paragraph({ children: runs, spacing: { after: 160, line: 276 }, ...opts });
+  const runs = Array.isArray(text) ? text : [new TextRun({ text: fixRefs(text), size: SIZE })];
+  return new Paragraph({ children: runs, ...BODY, ...opts });
 }
 function bold(text) {
-  return new TextRun({ text, bold: true, size: 22 });
+  return new TextRun({ text: fixRefs(text), bold: true, size: SIZE });
 }
 function reg(text) {
-  return new TextRun({ text, size: 22 });
+  return new TextRun({ text: fixRefs(text), size: SIZE });
 }
 function ital(text) {
-  return new TextRun({ text, italics: true, size: 22 });
+  return new TextRun({ text: fixRefs(text), italics: true, size: SIZE });
 }
 function code(text) {
-  return new TextRun({ text, font: "Consolas", size: 20 });
+  return new TextRun({ text, font: "Consolas", size: SIZE - 2 });
 }
 function caption(text) {
-  return new Paragraph({
-    children: [new TextRun({ text, italics: true, size: 20 })],
-    spacing: { before: 60, after: 240 },
-  });
+  if (!IEEE) {
+    return new Paragraph({
+      children: [new TextRun({ text, italics: true, size: 20 })],
+      spacing: { before: 60, after: 240 },
+    });
+  }
+  const table = text.match(/^Table ([IVXL]+)\.\s*([\s\S]*)$/);
+  if (!table) {  // figure: 8 pt, below the figure
+    const fig = new Paragraph({ alignment: AlignmentType.BOTH, spacing: { before: 60, after: 280 },
+      children: [new TextRun({ text: fixRefs(text), size: 16 })] });
+    fig.isFigureCaption = true;
+    return fig;
+  }
+  // table: "TABLE V" over its title in small caps, placed above the table (see ieeeOrder)
+  const para = new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 160, after: 80 }, keepNext: true,
+    children: [new TextRun({ text: `Table ${table[1]}`, smallCaps: true, size: 16 }),
+               new TextRun({ text: fixRefs(table[2]), smallCaps: true, size: 16, break: 1 })] });
+  para.isTableCaption = true;
+  return para;
+}
+// IEEE puts table captions above tables; the draft's arrays list them after.
+function ieeeOrder(items) {
+  if (!IEEE) return items;
+  const out = [...items];
+  for (let i = 0; i < out.length - 1; i++) {
+    if (out[i] instanceof Table && out[i + 1].isTableCaption) [out[i], out[i + 1]] = [out[i + 1], out[i]];
+  }
+  return out;
 }
 function bulletPara(runsOrText) {
   const children = typeof runsOrText === "string" ? [reg(runsOrText)] : runsOrText;
-  return new Paragraph({ children, numbering: { reference: "bullets", level: 0 }, spacing: { after: 100 } });
+  return new Paragraph({ children, numbering: { reference: "bullets", level: 0 }, spacing: { after: IEEE ? 40 : 100 },
+    alignment: IEEE ? AlignmentType.BOTH : undefined });
 }
 
 function cellText(text, opts = {}) {
-  const { bold: b = false, size = 18, shade = null, align = AlignmentType.LEFT } = opts;
+  const { bold: b = false, size = IEEE ? 16 : 18, shade = null, align = AlignmentType.LEFT } = opts;
   return new TableCell({
     width: { size: opts.width || 1000, type: WidthType.DXA },
     verticalAlign: VerticalAlign.CENTER,
     shading: shade ? { type: ShadingType.CLEAR, fill: shade } : undefined,
-    margins: { top: 60, bottom: 60, left: 80, right: 80 },
-    children: [new Paragraph({ alignment: align, children: [new TextRun({ text: String(text), bold: b, size })] })],
+    margins: IEEE ? { top: 20, bottom: 20, left: 50, right: 50 } : { top: 60, bottom: 60, left: 80, right: 80 },
+    children: [new Paragraph({ alignment: align, children: [new TextRun({ text: fixRefs(String(text)), bold: b, size })] })],
   });
 }
 
@@ -73,9 +131,9 @@ function dataTable(headers, rows, colWidths) {
       new TableCell({
         width: { size: scaled[i], type: WidthType.DXA },
         verticalAlign: VerticalAlign.CENTER,
-        shading: { type: ShadingType.CLEAR, fill: "2B2621" },
-        margins: { top: 60, bottom: 60, left: 80, right: 80 },
-        children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: String(hd), bold: true, size: 18, color: "FFFFFF" })] })],
+        shading: IEEE ? undefined : { type: ShadingType.CLEAR, fill: "2B2621" },
+        margins: IEEE ? { top: 20, bottom: 20, left: 50, right: 50 } : { top: 60, bottom: 60, left: 80, right: 80 },
+        children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: String(hd), bold: true, size: IEEE ? 14 : 18, color: IEEE ? "000000" : "FFFFFF" })] })],
       })
     ),
   });
@@ -83,14 +141,21 @@ function dataTable(headers, rows, colWidths) {
     (row, ri) =>
       new TableRow({
         children: row.map((cell, ci) =>
-          cellText(cell, { size: 18, width: scaled[ci], shade: ri % 2 === 1 ? "F5F1E8" : null, align: ci === 0 ? AlignmentType.LEFT : AlignmentType.CENTER })
+          cellText(cell, { size: IEEE ? 16 : 18, width: scaled[ci], shade: !IEEE && ri % 2 === 1 ? "F5F1E8" : null, align: ci === 0 ? AlignmentType.LEFT : AlignmentType.CENTER })
         ),
       })
   );
   return new Table({
     width: { size: FULL_WIDTH, type: WidthType.DXA },
     columnWidths: scaled,
-    borders: {
+    borders: IEEE ? {
+      top: { style: BorderStyle.SINGLE, size: 6, color: "000000" },
+      bottom: { style: BorderStyle.SINGLE, size: 6, color: "000000" },
+      left: { style: BorderStyle.SINGLE, size: 4, color: "000000" },
+      right: { style: BorderStyle.SINGLE, size: 4, color: "000000" },
+      insideHorizontal: { style: BorderStyle.SINGLE, size: 2, color: "000000" },
+      insideVertical: { style: BorderStyle.SINGLE, size: 2, color: "000000" },
+    } : {
       top: { style: BorderStyle.SINGLE, size: 4, color: "999999" },
       bottom: { style: BorderStyle.SINGLE, size: 4, color: "999999" },
       left: { style: BorderStyle.SINGLE, size: 4, color: "999999" },
@@ -103,6 +168,14 @@ function dataTable(headers, rows, colWidths) {
 }
 
 // ---------- title page ----------
+
+const ieeeTitleBlock = [
+  new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 240 },
+    children: [new TextRun({ text: "AIBHA: An AI-Powered Business Health Analyzer for SMEs", size: 48 })] }),
+  new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "Shreyas Khandekar", size: 22 })] }),
+  new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "Ramrao Adik Institute of Technology", size: 20, italics: true })] }),
+  new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 360 }, children: [new TextRun({ text: "shreyaskhandekar10@gmail.com", size: 20 })] }),
+];
 
 const titleBlock = [
   new Paragraph({ spacing: { before: 1800 }, children: [] }),
@@ -133,14 +206,8 @@ const titleBlock = [
   }),
 ];
 
-const abstractBlock = [
-  new Paragraph({
-    alignment: AlignmentType.CENTER,
-    children: [new TextRun({ text: "Abstract", bold: true, size: 24 })],
-    spacing: { after: 160 },
-  }),
-  p(
-    "Small and medium enterprises (SMEs) frequently lack the tooling and in-house financial expertise to " +
+const ABSTRACT =
+  "Small and medium enterprises (SMEs) frequently lack the tooling and in-house financial expertise to " +
       "interpret their own financial statements, monitor business health, and anticipate risk before it becomes " +
       "critical. Existing accounting software records transactions but rarely synthesizes them into actionable " +
       "judgments, and academic bankruptcy-prediction research typically evaluates classifiers in isolation, " +
@@ -168,9 +235,26 @@ const abstractBlock = [
       "system found four further defects — figures a user had not uploaded scored as zero, an outlier detector " +
       "that flagged 73% of steadily growing simulated businesses, simultaneous uploads splitting each month into " +
       "two rows, and the classifier receiving inputs on a different scale from its training data — all fixed in " +
-      "production; the user-facing health verdict now comes from the validated health score."
-  ),
-  p([ital("Index Terms—"), reg(" business health scoring, bankruptcy prediction, explainable AI, SHAP, financial forecasting, SME analytics, decision support systems, digital twin, multi-agent systems, LightGBM, Prophet, ARIMA")]),
+      "production; the user-facing health verdict now comes from the validated health score.";
+const INDEX_TERMS = "business health scoring, bankruptcy prediction, explainable AI, SHAP, financial forecasting, SME analytics, decision support systems, digital twin, multi-agent systems, LightGBM, Prophet, ARIMA";
+
+const abstractBlock = [
+  new Paragraph({
+    alignment: AlignmentType.CENTER,
+    children: [new TextRun({ text: "Abstract", bold: true, size: 24 })],
+    spacing: { after: 160 },
+  }),
+  p(ABSTRACT),
+  p([ital("Index Terms—"), reg(" " + INDEX_TERMS)]),
+];
+
+const ieeeAbstractBlock = [
+  new Paragraph({ alignment: AlignmentType.BOTH, spacing: { after: 120 }, children: [
+    new TextRun({ text: "Abstract", bold: true, italics: true, size: 18 }),
+    new TextRun({ text: "—" + ABSTRACT, bold: true, size: 18 })] }),
+  new Paragraph({ alignment: AlignmentType.BOTH, spacing: { after: 160 }, children: [
+    new TextRun({ text: "Index Terms", bold: true, italics: true, size: 18 }),
+    new TextRun({ text: "—" + INDEX_TERMS, bold: true, size: 18 })] }),
 ];
 
 // ---------- numbering config ----------
@@ -896,9 +980,11 @@ const futureConclusionSection = [
 // REFERENCES
 // ============================================================
 function refPara(num, text) {
+  const size = IEEE ? 16 : 20;
   return new Paragraph({
-    children: [new TextRun({ text: `[${num}]  `, size: 20 }), new TextRun({ text, size: 20 })],
-    spacing: { after: 120 },
+    alignment: IEEE ? AlignmentType.BOTH : undefined,
+    children: [new TextRun({ text: `[${num}]  `, size }), new TextRun({ text, size })],
+    spacing: { after: IEEE ? 40 : 120 },
     indent: { left: 360, hanging: 360 },
   });
 }
@@ -918,56 +1004,70 @@ const referencesSection = [
   refPara(11, "Q. Wu et al., “AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation,” arXiv:2308.08155, 2023."),
   refPara(12, "M. Grieves and J. Vickers, “Digital Twin: Mitigating Unpredictable, Undesirable Emergent Behavior in Complex Systems,” in Transdisciplinary Perspectives on Complex Systems, F.-J. Kahlen, S. Flumerfelt, and A. Alves, Eds. Springer, 2017, pp. 85–113."),
   refPara(13, "B. Iglewicz and D. C. Hoaglin, How to Detect and Handle Outliers, ASQC Basic References in Quality Control, vol. 16. Milwaukee, WI: ASQC Quality Press, 1993."),
-  p(""),
-  p([ital("Note to author: "), reg("citations [1]–[9] are for well-established, widely-cited sources and are believed accurate, but should be checked against the target venue's exact citation style (IEEE/Springer) before submission. Reference [10] specifically needs verification — I was not fully certain of the exact author list/venue for the original paper introducing this dataset and have flagged it rather than guess. References [11]–[13] were added in later revisions (Section 6); all are well-known works, but check their details against the venue's style too.")]),
+  ...(IEEE ? [] : [p(""), p([ital("Note to author: "), reg("citations [1]–[9] are for well-established, widely-cited sources and are believed accurate, but should be checked against the target venue's exact citation style (IEEE/Springer) before submission. Reference [10] specifically needs verification — I was not fully certain of the exact author list/venue for the original paper introducing this dataset and have flagged it rather than guess. References [11]–[13] were added in later revisions (Section 6); all are well-known works, but check their details against the venue's style too.")])]),
 ];
 
 // ---------- assemble document ----------
 
+const body = [
+  ...introSection,
+  ...relatedWorkSection,
+  ...archSection,
+  ...methodSection,
+  ...resultsSection,
+  ...decisionSection,
+  ...discussionSection,
+  ...futureConclusionSection,
+  ...referencesSection,
+];
+const LETTER_PAGE = { width: 12240, height: 15840 };
+// IEEE conference template, US Letter: margins 0.75" top, 1" bottom, 0.625" sides; two 3.5" columns 0.25" apart.
+const IEEE_MARGIN = { top: 1080, bottom: 1440, left: 900, right: 900 };
+
+// Fig. 1 is too detailed for one column, so it sits in a full-width block between two-column sections.
+const ieeeBody = ieeeOrder(body);
+const figCap = ieeeBody.findIndex((x) => x.isFigureCaption);
+const twoCol = (children) => ({
+  properties: { type: SectionType.CONTINUOUS, page: { size: LETTER_PAGE, margin: IEEE_MARGIN }, column: { count: 2, space: 360 } },
+  children,
+});
+const sections = IEEE
+  ? [
+      { properties: { page: { size: LETTER_PAGE, margin: IEEE_MARGIN } }, children: ieeeTitleBlock },
+      twoCol([...ieeeAbstractBlock, ...ieeeBody.slice(0, figCap - 1)]),
+      { properties: { type: SectionType.CONTINUOUS, page: { size: LETTER_PAGE, margin: IEEE_MARGIN } },
+        children: ieeeBody.slice(figCap - 1, figCap + 1) },
+      twoCol(ieeeBody.slice(figCap + 1)),
+    ]
+  : [
+      {
+        properties: { page: { size: LETTER_PAGE, margin: { top: 1440, bottom: 1440, left: 1440, right: 1440 } } },
+        children: [...titleBlock, ...abstractBlock, new Paragraph({ children: [new PageBreak()] }), ...body],
+      },
+    ];
+
 const doc = new Document({
   numbering,
-  sections: [
-    {
-      properties: {
-        page: {
-          size: { width: 12240, height: 15840 },
-          margin: { top: 1440, bottom: 1440, left: 1440, right: 1440 },
-        },
-      },
-      children: [
-        ...titleBlock,
-        ...abstractBlock,
-        new Paragraph({ children: [new PageBreak()] }),
-        ...introSection,
-        ...relatedWorkSection,
-        ...archSection,
-        ...methodSection,
-        ...resultsSection,
-        ...decisionSection,
-        ...discussionSection,
-        ...futureConclusionSection,
-        ...referencesSection,
-      ],
-    },
-  ],
+  sections,
   styles: {
     default: {
-      document: { run: { font: "Calibri", size: 22 } },
+      document: { run: IEEE ? { font: "Times New Roman", size: SIZE } : { font: "Calibri", size: 22 } },
     },
-    heading1: {
+    heading1: IEEE ? { run: { font: "Times New Roman", size: SIZE, bold: false, color: "000000" } } : {
       run: { size: 28, bold: true, color: "1C1917" },
       paragraph: { spacing: { before: 360, after: 160 } },
     },
-    heading2: {
+    heading2: IEEE ? { run: { font: "Times New Roman", size: SIZE, bold: false, italics: true, color: "000000" } } : {
       run: { size: 24, bold: true, color: "2B2621" },
     },
-    heading3: {
+    heading3: IEEE ? { run: { font: "Times New Roman", size: SIZE, bold: false, italics: true, color: "000000" } } : {
       run: { size: 22, bold: true, italics: true, color: "453D31" },
     },
   },
 });
 
+const OUT = IEEE ? "AIBHA_paper_IEEE.docx" : "AIBHA_paper_draft.docx";
 Packer.toBuffer(doc).then((buffer) => {
-  fs.writeFileSync(__dirname + "/AIBHA_paper_draft.docx", buffer);
-  console.log("Wrote AIBHA_paper_draft.docx");
+  fs.writeFileSync(__dirname + "/" + OUT, buffer);
+  console.log("Wrote " + OUT);
 });
