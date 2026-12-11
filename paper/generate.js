@@ -164,9 +164,11 @@ const abstractBlock = [
       "AIBHA adds a decision-support layer — action planning with impact estimates, a cash-runway early warning, " +
       "goal tracking, a digital-twin what-if simulator, a conversational CFO assistant with persistent memory, and " +
       "a specialist/orchestrator multi-agent briefing — in which every alert and simulation is computed by the same " +
-      "validated code paths rather than by a separate model. End-to-end testing of the deployed system found " +
-      "two further defects — figures a user had not uploaded being scored as zero, and an outlier detector " +
-      "that flagged 73% of steadily growing simulated businesses — both fixed in production."
+      "validated code paths rather than by a separate model. End-to-end testing and a code audit of the deployed " +
+      "system found four further defects — figures a user had not uploaded scored as zero, an outlier detector " +
+      "that flagged 73% of steadily growing simulated businesses, simultaneous uploads splitting each month into " +
+      "two rows, and the classifier receiving inputs on a different scale from its training data — all fixed in " +
+      "production; the user-facing health verdict now comes from the validated health score."
   ),
   p([ital("Index Terms—"), reg(" business health scoring, bankruptcy prediction, explainable AI, SHAP, financial forecasting, SME analytics, decision support systems, digital twin, multi-agent systems, LightGBM, Prophet, ARIMA")]),
 ];
@@ -205,14 +207,14 @@ const introSection = [
       "validated with the same rigor applied to the classifiers they are compared against."
   ),
   p("This paper makes the following contributions:"),
-  bulletPara([reg("An end-to-end architecture integrating automated financial-data ingestion (CSV/Excel/PDF), data cleaning and feature engineering, ML-based health classification, multi-model forecasting, explainable risk detection, and LLM-based recommendation generation, deployed as a containerized, tested, production web application.")]),
+  bulletPara([reg("An end-to-end architecture integrating automated financial-data ingestion (CSV/Excel/PDF), data cleaning and feature engineering, validated health scoring with ML risk explanations, multi-model forecasting, explainable risk detection, and LLM-based recommendation generation, deployed as a containerized, tested, production web application.")]),
   bulletPara([reg("The first (to our knowledge) empirical validation of an "), bold("interpretable, weighted financial health-score rubric"), reg(" — not merely a black-box classifier — against a real bankruptcy-outcome dataset, achieving an AUC of 0.812.")]),
   bulletPara([reg("A systematic comparison of Random Forest, XGBoost, LightGBM, and CatBoost for SME-relevant bankruptcy classification, together with a quantified accuracy cost (26.5% relative PR-AUC) of reducing from a full 95-ratio accounting panel to a 7-feature set realistically collectible from routine monthly business uploads.")]),
   bulletPara([reg("A cross-validation methodology for SHAP explanations — reconciling them against permutation importance and raw correlation — that identifies which “important” features are genuinely reliable versus SHAP artifacts, directly informing which factors are safe to surface to end users as explanations.")]),
   bulletPara([reg("A rolling-origin backtest of ARIMA, Prophet, and linear-trend forecasting across six real, multi-decade monthly business-revenue series, leading to a validated per-company auto-selection strategy that closes most of the gap to an oracle upper bound.")]),
   bulletPara([reg("Two production defects — a data-corruption-handling gap and a forecasting-model instability — discovered as a direct consequence of validating against real data, and fixed in the deployed system, illustrating the practical value of empirical validation beyond model-accuracy reporting.")]),
   bulletPara([reg("A decision-support layer built on the validated core — an action planner with confidence, impact, and difficulty estimates; a cash-runway early warning; baseline-relative goal tracking; a digital-twin what-if simulator; a conversational CFO assistant with persistent memory; and a specialist/orchestrator multi-agent briefing — designed so that every alert and simulation reuses the same validated code paths rather than a separate model.")]),
-  bulletPara([reg("An end-to-end developer and user test of the deployed system that found, quantified, and fixed two further defects: un-uploaded figures treated as zero, which raised critical false alarms for a healthy company, and an outlier detector that flagged 72.6% of steadily growing 12-month businesses in simulation (4.4% after the fix).")]),
+  bulletPara([reg("An end-to-end developer and user test and a code audit of the deployed system that found, quantified, and fixed four further defects: un-uploaded figures treated as zero, which raised critical false alarms for a healthy company; an outlier detector that flagged 72.6% of steadily growing 12-month businesses in simulation (4.4% after the fix); simultaneous uploads that split every month into two half-empty rows; and a classifier fed inputs on a different scale from its training data, which led to basing the user-facing verdict on the validated health score.")]),
   p(
     "The remainder of this paper is organized as follows. Section 2 reviews related work. Section 3 describes " +
       "the system architecture. Section 4 details the datasets and methodology for each validated component, and " +
@@ -300,7 +302,7 @@ const archSection = [
       ["Classification / Risk", "scikit-learn, XGBoost, LightGBM, CatBoost, SHAP; robust (median/MAD) outlier check"],
       ["Forecasting", "Prophet, statsmodels (ARIMA), scikit-learn (linear trend)"],
       ["LLM features", "OpenAI GPT API (recommendations, CFO assistant, multi-agent briefing), each with a rule-based fallback"],
-      ["Testing", "pytest (47 automated tests)"],
+      ["Testing", "pytest (66 automated tests)"],
       ["Deployment", "Docker, Docker Compose"],
     ],
     [1600, 4200]
@@ -731,12 +733,13 @@ const decisionSection = [
       "returns low severity."
   ),
 
-  h2("6.7 Defects Found in End-to-End Testing"),
+  h2("6.7 Defects Found in End-to-End Testing and Code Audit"),
   p(
     "A developer-side and user-side end-to-end test of the deployed system — API probes covering empty data, " +
       "malformed uploads, and cross-user access (78 of 80 checks passed, and all 20 cross-user access attempts " +
       "were refused), followed by a browser walk-through of every page as a new user — surfaced two defects in how " +
-      "the system handled real uploads. Both were fixed in the deployed system."
+      "the system handled real uploads, and a follow-up code audit found two more. All four were fixed in the " +
+      "deployed system."
   ),
   p([
     bold("Missing data read as zero. "),
@@ -776,9 +779,38 @@ const decisionSection = [
   ),
   caption("Table XIII. Share of simulated businesses whose latest month is flagged as an outlier (500 per row; steady 3% monthly growth with 3% noise; shocks applied to the final month). For steady growth a flag is a false alarm; for a shock it is a correct detection. The 0.0% at 6 months reflects the deployed check’s 12-month minimum history, not detection skill."),
 
+  p([
+    bold("Simultaneous uploads splitting months. "),
+    reg("Uploads are processed in the background, and nothing required one row per company and month. When an " +
+      "income statement and a balance sheet were uploaded a moment apart — the natural way to use the upload page " +
+      "— both were processed at once, neither saw the other’s rows, and each created its own: in five of five " +
+      "trials, twelve months became twenty-four half-empty rows. Each company’s uploads are now merged one after " +
+      "another under a database row lock, a unique constraint enforces one row per company and month, and a " +
+      "migration merged the duplicates already stored. The same trial now yields twelve complete rows every time."),
+  ]),
+  p([
+    bold("Classifier inputs on the wrong scale. "),
+    reg("The deployed LightGBM classifier (Section 5.1) was trained on the Taiwan dataset’s normalized ratios — " +
+      "both margin proxies lie between about 0.81 and 0.999, and the current ratio between 0.002 and 0.07, at the " +
+      "1st–99th percentiles — but was passed the app’s plain percentages and ratios, such as a margin of 15 or a " +
+      "current ratio of 2. Almost every real input therefore fell outside its training range: any profitable " +
+      "company was rated Healthy at near-zero risk regardless of debt or cash, and any negative margin was rated " +
+      "Critical. Inputs are now mapped onto the training scale by placing each value within a plausible range " +
+      "(the health score’s own worst–best bounds where it has the feature) and taking the same quantile of the " +
+      "training distribution, the inverse of the rank-quantile mapping in Section 4.6. The classifier then " +
+      "responds to every input — an average business with 90% debt, almost no cash, and a current ratio of 0.5 " +
+      "moves from Healthy to Warning — but it stays conservative: a clearly distressed test company (losses, 85% " +
+      "debt, minimal cash, revenue down 15%) scored a risk of 0.0037, below the 0.008 Warning threshold, because " +
+      "bankrupt firms sit in the extreme tails of the training population of listed companies, and no " +
+      "small-business outcome data exist to calibrate the mapping. The user-facing Healthy/Warning/Critical " +
+      "verdict therefore now comes from the health score, mapped by Study D’s own bankruptcy rates (Table IX): " +
+      "Average → Healthy (0.30%), Poor → Warning (1.53%), and Critical → Critical (9.08%), with the higher Good and " +
+      "Excellent bands also Healthy. The classifier is kept only to explain which factors drive risk (Section 5.2)."),
+  ]),
+
   h2("6.8 Verification"),
   p(
-    "The decision-support layer and these fixes are covered by automated tests (47 in the full suite). They " +
+    "The decision-support layer and these fixes are covered by automated tests (66 in the full suite). They " +
       "create healthy, struggling, and partial-data synthetic companies through the real HTTP API and upload " +
       "pipeline, and check runway severity, goal-progress arithmetic, lever effects, missing-data handling, " +
       "outlier behavior, report storage, chat persistence and per-owner privacy, and briefing verdicts. These " +
@@ -799,7 +831,8 @@ const discussionSection = [
       "because SME owners and lenders consistently prefer explainable rubrics over opaque model scores; " +
       "demonstrating that an interpretable formula need not sacrifice much discriminative power relative to a " +
       "black-box classifier (whose production-subset ROC-AUC is 0.878) supports deploying the transparent score " +
-      "as the user-facing headline metric, with the classifier and SHAP explanations as supporting detail."
+      "as the user-facing headline metric, with the classifier and SHAP explanations as supporting detail — " +
+      "which, after the scale defect described in Section 6.7, is exactly how the deployed system now works."
   ),
   p(
     "The SHAP/permutation-importance cross-validation methodology (Section 5.2) generalizes beyond this " +
@@ -821,6 +854,7 @@ const discussionSection = [
   bulletPara("National aggregates, not individual SME series. The FRED forecasting data are US national retail sub-sector aggregates, not individual company data; they validate relative model performance (which forecasting approach handles trend and seasonality better) rather than the absolute accuracy AIBHA would achieve on a specific uploaded company's noisier, more idiosyncratic series."),
   bulletPara("Approximate proxy features. Two of the seven production features (profit_margin_pct, revenue_growth_pct) are approximate proxies rather than exact matches to the source dataset's columns, documented explicitly in Table III."),
   bulletPara("Decision-support outputs are not outcome-validated. Runway thresholds (3 and 6 months), impact estimates, and agent severities are heuristics; unlike the classifier and health score, they have not been tested against real outcomes such as cash crises or realized savings. Likewise, the outlier check’s thresholds were chosen on simulated businesses (Table XIII), not on real company histories."),
+  bulletPara("Classifier scale mapping is uncalibrated. Mapping the app’s inputs onto the Taiwan training scale assumes each feature is spread evenly across a plausible range; without small-business outcome data this cannot be checked, which is why the classifier explains risk but no longer decides the verdict (Section 6.7)."),
   bulletPara("LLM paths are not evaluated. The automated tests run without an API key, so only the rule-based fallbacks are verified; the quality of LLM-generated recommendations, chat answers, and briefings is unmeasured, as is the latency benefit of running specialist agents concurrently."),
   bulletPara("Simplified twin accounting. The Digital Twin recomputes net profit as revenue minus COGS and operating expenses, ignoring other items in reported net profit, and holds growth metrics fixed; with all levers at zero this produces a small discrepancy from the baseline score (6.93 vs. 6.92 on the test company in Table XII)."),
 ];
