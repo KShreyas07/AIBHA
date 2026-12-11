@@ -2,7 +2,22 @@
 
 Weights: Revenue Growth 20, Profit Margin 20, Cash Flow 20, Inventory 15, Debt 15,
 Customer Growth 10.
+
+A component whose input is unknown (None/NaN — the company never uploaded that data) is
+left out rather than scored as 0, and the total is rescaled over the components that are
+known, so missing data neither penalizes (cash) nor rewards (debt) a company.
 """
+import math
+
+# breakdown key -> (feature, worst, best, points)
+COMPONENTS = {
+    "revenue_growth": ("revenue_growth_pct", -20, 20, 20),
+    "profit_margin": ("profit_margin_pct", -10, 25, 20),
+    "cash_flow": ("cash_ratio", 0, 2, 20),
+    "inventory": ("inventory_turnover", 0, 4, 15),
+    "debt": ("debt_ratio", 1, 0, 15),  # lower debt is better
+    "customer_growth": ("customer_growth_rate", -10, 15, 10),
+}
 
 
 def _scale(value: float, worst: float, best: float, points: float) -> float:
@@ -15,23 +30,25 @@ def _scale(value: float, worst: float, best: float, points: float) -> float:
     return round(pct * points, 2)
 
 
-def calculate_health_score(features: dict) -> dict:
-    revenue_growth = _scale(features.get("revenue_growth_pct", 0) or 0, worst=-20, best=20, points=20)
-    profit_margin = _scale(features.get("profit_margin_pct", 0) or 0, worst=-10, best=25, points=20)
-    cash_ratio = _scale(features.get("cash_ratio", 0) or 0, worst=0, best=2, points=20)
-    inventory_turnover = _scale(features.get("inventory_turnover", 0) or 0, worst=0, best=4, points=15)
-    debt_ratio = _scale(features.get("debt_ratio", 0) or 0, worst=1, best=0, points=15)  # lower debt is better
-    customer_growth = _scale(features.get("customer_growth_rate", 0) or 0, worst=-10, best=15, points=10)
+def _is_known(value) -> bool:
+    return value is not None and not (isinstance(value, float) and math.isnan(value))
 
-    breakdown = {
-        "revenue_growth": revenue_growth,
-        "profit_margin": profit_margin,
-        "cash_flow": cash_ratio,
-        "inventory": inventory_turnover,
-        "debt": debt_ratio,
-        "customer_growth": customer_growth,
-    }
-    total = round(sum(breakdown.values()), 2)
+
+def calculate_health_score(features: dict) -> dict:
+    breakdown: dict[str, float | None] = {}
+    known_max = 0
+    for key, (feature, worst, best, points) in COMPONENTS.items():
+        value = features.get(feature)
+        if _is_known(value):
+            breakdown[key] = _scale(value, worst, best, points)
+            known_max += points
+        else:
+            breakdown[key] = None
+
+    if known_max == 0:
+        raise ValueError("Not enough financial data to compute a health score yet")
+
+    total = round(sum(v for v in breakdown.values() if v is not None) * 100 / known_max, 2)
 
     if total >= 85:
         label = "Excellent"

@@ -29,7 +29,7 @@ def _clean_numeric(value) -> float:
 
 def clean_dataframe(df: pd.DataFrame) -> pd.DataFrame:
     """Clean an uploaded financial dataset: parse dates, coerce numerics, drop duplicate
-    periods, convert currency to USD, and fill small gaps via forward/back fill."""
+    periods, and convert currency to USD. Missing values are left as NaN."""
     df = df.copy()
 
     if "period" not in df.columns:
@@ -55,8 +55,6 @@ def clean_dataframe(df: pd.DataFrame) -> pd.DataFrame:
 
     df = df.drop_duplicates(subset=["period"], keep="last")
     df = df.sort_values("period")
-
-    present_numeric = [f for f in NUMERIC_FIELDS if f in df.columns]
-    df[present_numeric] = df[present_numeric].ffill().bfill().fillna(0)
-
+    # Blank or unreadable cells stay NaN (unknown): filling them from neighbouring months or with 0
+    # would invent figures the user never provided.
     return df.reset_index(drop=True)

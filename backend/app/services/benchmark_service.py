@@ -30,7 +30,9 @@ def get_benchmark(db: Session, company: Company) -> dict:
 
     results = {}
     for metric, (mean, std) in benchmarks.items():
-        company_value = features.get(metric, 0) or 0
+        company_value = features.get(metric)
+        if company_value is None:
+            continue  # never uploaded — ranking it as 0 would place the company at the bottom
         percentile = round(float(norm.cdf((company_value - mean) / std)) * 100, 1)
         results[metric] = {
             "company_value": round(company_value, 2),

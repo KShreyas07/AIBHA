@@ -9,18 +9,18 @@ class FinancialDataOut(BaseModel):
 
     id: uuid.UUID
     period: date
-    revenue: float
-    cogs: float
-    operating_expenses: float
-    net_profit: float
-    cash_balance: float
-    current_assets: float
-    current_liabilities: float
-    total_debt: float
-    total_equity: float
-    inventory_value: float
-    inventory_sold: float
-    customers_count: float
+    revenue: float | None = None
+    cogs: float | None = None
+    operating_expenses: float | None = None
+    net_profit: float | None = None
+    cash_balance: float | None = None
+    current_assets: float | None = None
+    current_liabilities: float | None = None
+    total_debt: float | None = None
+    total_equity: float | None = None
+    inventory_value: float | None = None
+    inventory_sold: float | None = None
+    customers_count: float | None = None
     revenue_growth_pct: float | None = None
     profit_margin_pct: float | None = None
     operating_margin_pct: float | None = None

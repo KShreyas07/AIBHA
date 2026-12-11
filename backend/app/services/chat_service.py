@@ -16,6 +16,11 @@ from app.services.prediction_service import get_latest_prediction
 HISTORY_LIMIT = 20
 
 
+def _fmt(value, spec: str, suffix: str = "") -> str:
+    """Format a metric for a rule-based answer; a figure never uploaded reads as 'not uploaded', not 0."""
+    return "not uploaded" if value is None else format(value, spec) + suffix
+
+
 def _rule_based_answer(context: dict, question: str) -> str:
     q = question.lower()
     metrics = context["metrics"]
@@ -27,7 +32,7 @@ def _rule_based_answer(context: dict, question: str) -> str:
 
     if "runway" in q or ("cash" in q and ("last" in q or "left" in q or "run out" in q or "months" in q)):
         if not runway:
-            return "I don't have enough cash-flow history yet to estimate runway — process a few months of data first."
+            return "I can't estimate runway yet — I need a cash balance, so upload a balance sheet or cash flow statement."
         if runway["runway_months"] is None:
             return f"Cash is stable or growing (avg burn ${runway['avg_monthly_burn']:,.0f}/mo) — no runway concern right now."
         return (f"At the current burn rate (${runway['avg_monthly_burn']:,.0f}/mo), you have about "
@@ -45,22 +50,22 @@ def _rule_based_answer(context: dict, question: str) -> str:
         return (f"Your Business Health Score is {health_score}/100 ({health_class}). "
                 f"Breakdown — {breakdown or 'not yet calculated'}.")
     if "profit" in q:
-        return (f"Latest profit margin is {metrics.get('profit_margin_pct', 0):.1f}% with net profit of "
-                f"{metrics.get('net_profit', 0):,.2f}. To increase profit, focus on the expense and pricing "
+        return (f"Latest profit margin is {_fmt(metrics.get('profit_margin_pct'), '.1f', '%')} with net profit of "
+                f"{_fmt(metrics.get('net_profit'), ',.2f')}. To increase profit, focus on the expense and pricing "
                 f"recommendations on your dashboard.")
     if "revenue" in q or "predict" in q or "forecast" in q:
-        return (f"Latest revenue is {metrics.get('revenue', 0):,.2f} with {metrics.get('revenue_growth_pct', 0):.1f}% "
+        return (f"Latest revenue is {_fmt(metrics.get('revenue'), ',.2f')} with {_fmt(metrics.get('revenue_growth_pct'), '.1f', '%')} "
                 f"month-over-month growth. Check the Forecast page for the 6/12-month projection.")
     if "expense" in q or "cost" in q:
-        return (f"Monthly expenses are currently {metrics.get('monthly_expenses', 0):,.2f}, giving an operating "
-                f"margin of {metrics.get('operating_margin_pct', 0):.1f}%.")
+        return (f"Monthly expenses are currently {_fmt(metrics.get('monthly_expenses'), ',.2f')}, giving an operating "
+                f"margin of {_fmt(metrics.get('operating_margin_pct'), '.1f', '%')}.")
     if "risk" in q:
         if not risks:
             return "No significant risks detected in your latest data."
         return "Detected risks: " + "; ".join(f"{r['type']} ({r['severity']})" for r in risks)
 
-    return (f"Based on your latest data: revenue {metrics.get('revenue', 0):,.2f}, profit margin "
-            f"{metrics.get('profit_margin_pct', 0):.1f}%, health score {health_score}/100 ({health_class}). "
+    return (f"Based on your latest data: revenue {_fmt(metrics.get('revenue'), ',.2f')}, profit margin "
+            f"{_fmt(metrics.get('profit_margin_pct'), '.1f', '%')}, health score {health_score}/100 ({health_class}). "
             f"Ask me about profit, revenue, expenses, risks, cash runway, or your goals for more detail.")
 
 

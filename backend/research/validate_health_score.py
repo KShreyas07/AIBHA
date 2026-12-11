@@ -77,8 +77,10 @@ def main() -> None:
             "cash_ratio": row["cash_ratio"],
             "inventory_turnover": row["inventory_turnover"],
             "debt_ratio": row["debt_ratio"],
-            # customer_growth_rate intentionally omitted — no equivalent in this dataset;
-            # calculate_health_score() defaults it to 0, same as the real app would.
+            # No customer_growth_rate equivalent in this dataset. Study D (as published) scored
+            # it as 0% growth; passed explicitly because the app now treats a missing input as
+            # unknown and rescales, which would change the published numbers.
+            "customer_growth_rate": 0.0,
         }
         result = calculate_health_score(features)
         scores.append(result["score"])

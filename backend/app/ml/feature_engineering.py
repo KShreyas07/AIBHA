@@ -16,8 +16,8 @@ def engineer_features(df: pd.DataFrame) -> pd.DataFrame:
         "current_assets", "current_liabilities", "total_debt", "total_equity",
         "inventory_value", "inventory_sold", "customers_count",
     ]:
-        if col not in df.columns:
-            df[col] = 0.0
+        # A field the company never uploaded is unknown (NaN), not zero; every ratio built on it stays NaN too.
+        df[col] = pd.to_numeric(df[col]) if col in df.columns else np.nan
 
     df["revenue_growth_pct"] = df["revenue"].pct_change() * 100
     df["profit_margin_pct"] = _safe_div(df["net_profit"], df["revenue"]) * 100
@@ -39,25 +39,22 @@ def engineer_features(df: pd.DataFrame) -> pd.DataFrame:
 
 def summarize_features(df: pd.DataFrame) -> dict:
     """Aggregate figures used across dashboard/health-score/report: latest month values
-    plus trailing averages."""
+    plus trailing averages. A figure the company never uploaded is None, never 0."""
     if df.empty:
         return {}
 
     latest = df.iloc[-1]
     trailing = df.tail(3)
 
-    return {
-        "average_monthly_revenue": float(trailing["revenue"].mean()),
-        "monthly_expenses": float(latest["operating_expenses"] + latest["cogs"]),
-        "net_profit": float(latest["net_profit"]),
-        "revenue": float(latest["revenue"]),
-        "cash_balance": float(latest["cash_balance"]),
-        "revenue_growth_pct": float(latest["revenue_growth_pct"]) if pd.notna(latest["revenue_growth_pct"]) else 0.0,
-        "profit_margin_pct": float(latest["profit_margin_pct"]) if pd.notna(latest["profit_margin_pct"]) else 0.0,
-        "operating_margin_pct": float(latest["operating_margin_pct"]) if pd.notna(latest["operating_margin_pct"]) else 0.0,
-        "cash_ratio": float(latest["cash_ratio"]) if pd.notna(latest["cash_ratio"]) else 0.0,
-        "current_ratio": float(latest["current_ratio"]) if pd.notna(latest["current_ratio"]) else 0.0,
-        "debt_ratio": float(latest["debt_ratio"]) if pd.notna(latest["debt_ratio"]) else 0.0,
-        "inventory_turnover": float(latest["inventory_turnover"]) if pd.notna(latest["inventory_turnover"]) else 0.0,
-        "customer_growth_rate": float(latest["customer_growth_rate"]) if pd.notna(latest["customer_growth_rate"]) else 0.0,
+    def known(value) -> float | None:
+        return float(value) if pd.notna(value) else None
+
+    summary = {
+        "average_monthly_revenue": known(pd.to_numeric(trailing["revenue"]).mean()),
+        "monthly_expenses": known(pd.to_numeric(latest[["operating_expenses", "cogs"]]).sum(min_count=1)),
     }
+    for field in ["net_profit", "revenue", "cash_balance", "revenue_growth_pct", "profit_margin_pct",
+                  "operating_margin_pct", "cash_ratio", "current_ratio", "debt_ratio",
+                  "inventory_turnover", "customer_growth_rate"]:
+        summary[field] = known(latest[field])
+    return summary

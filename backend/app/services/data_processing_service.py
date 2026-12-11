@@ -93,7 +93,7 @@ def recompute_engineered_features(db: Session, company_id) -> pd.DataFrame:
         return pd.DataFrame()
 
     df = pd.DataFrame([
-        {"period": r.period, **{f: float(getattr(r, f)) for f in UPSERT_FIELDS}}
+        {"period": r.period, **{f: (float(v) if (v := getattr(r, f)) is not None else None) for f in UPSERT_FIELDS}}
         for r in records
     ])
     df["period"] = pd.to_datetime(df["period"])
@@ -126,7 +126,10 @@ def get_company_financial_dataframe(db: Session, company_id) -> pd.DataFrame:
         "revenue_growth_pct", "profit_margin_pct", "operating_margin_pct", "cash_ratio",
         "current_ratio", "debt_ratio", "inventory_turnover", "customer_growth_rate",
     ]
-    return pd.DataFrame([
+    df = pd.DataFrame([
         {"period": r.period, **{f: (float(v) if (v := getattr(r, f)) is not None else None) for f in all_fields}}
         for r in records
     ])
+    # A column the company never uploaded is all None (object dtype); make it numeric NaN like the rest.
+    df[all_fields] = df[all_fields].apply(pd.to_numeric)
+    return df

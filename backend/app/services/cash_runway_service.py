@@ -22,6 +22,8 @@ def get_cash_runway(db: Session, company_id: uuid.UUID) -> dict:
 
     features = summarize_features(df)
     current_cash = features["cash_balance"]
+    if current_cash is None:
+        raise ValueError("No cash balance uploaded yet — upload a balance sheet or cash flow statement to see cash runway")
 
     trailing_changes = df["cash_balance"].tail(BURN_TRAILING_MONTHS + 1).diff().dropna()
     avg_monthly_change = float(trailing_changes.mean()) if not trailing_changes.empty else 0.0

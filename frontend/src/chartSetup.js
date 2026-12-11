@@ -59,13 +59,18 @@ export const DNA_AXES = [
   { key: "customer_growth", label: "Customer Growth", max: 10 },
 ];
 
+// A component with no uploaded data is null: it plots as a gap and its label says so,
+// rather than drawing as 0% (which would look like bad health).
+const dnaPct = (breakdown, a) => (breakdown?.[a.key] == null ? null : Math.round((breakdown[a.key] / a.max) * 100));
+const dnaLabels = (breakdown) => DNA_AXES.map((a) => (breakdown?.[a.key] == null ? `${a.label} (no data)` : a.label));
+
 export function dnaRadarDataset(breakdown) {
   return {
-    labels: DNA_AXES.map((a) => a.label),
+    labels: dnaLabels(breakdown),
     datasets: [
       {
         label: "Health",
-        data: DNA_AXES.map((a) => Math.round(((breakdown?.[a.key] || 0) / a.max) * 100)),
+        data: DNA_AXES.map((a) => dnaPct(breakdown, a)),
         borderColor: CHART_COLORS.brand,
         backgroundColor: `${CHART_COLORS.brand}33`,
         pointBackgroundColor: CHART_COLORS.brand,
@@ -97,9 +102,9 @@ export const radarOptions = {
 // Two-dataset variant for the Digital Twin: baseline (dashed, faint) overlaid with
 // the simulated what-if shape (solid), so the shift is visible axis by axis.
 export function dnaTwinRadarDataset(baselineBreakdown, simulatedBreakdown) {
-  const toPct = (breakdown) => DNA_AXES.map((a) => Math.round(((breakdown?.[a.key] || 0) / a.max) * 100));
+  const toPct = (breakdown) => DNA_AXES.map((a) => dnaPct(breakdown, a));
   return {
-    labels: DNA_AXES.map((a) => a.label),
+    labels: dnaLabels(baselineBreakdown),
     datasets: [
       {
         label: "What-if",

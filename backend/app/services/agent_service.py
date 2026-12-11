@@ -43,8 +43,8 @@ def _cash_flow_agent(context: dict) -> dict:
     if runway is None:
         return {
             "agent": "Cash Flow Agent", "severity": "low",
-            "summary": "Not enough cash-flow history yet to assess runway.",
-            "recommendation": "Process a few more months of data to unlock this.",
+            "summary": "No cash balance uploaded yet, so runway can't be assessed.",
+            "recommendation": "Upload a balance sheet or cash flow statement with your cash balance.",
         }
 
     domain_data = {
@@ -101,7 +101,13 @@ def _risk_agent(context: dict) -> dict:
 def _growth_agent(context: dict) -> dict:
     metrics = context["metrics"]
     benchmark = context["benchmark"]
-    revenue_growth = metrics.get("revenue_growth_pct", 0) or 0
+    revenue_growth = metrics.get("revenue_growth_pct")
+    if revenue_growth is None:
+        return {
+            "agent": "Growth Agent", "severity": "low",
+            "summary": "Not enough revenue history yet to measure growth.",
+            "recommendation": "Upload at least two months of revenue to track growth.",
+        }
 
     percentile = None
     if benchmark:

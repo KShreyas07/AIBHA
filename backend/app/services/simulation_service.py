@@ -1,3 +1,4 @@
+import math
 import uuid
 
 from sqlalchemy.orm import Session
@@ -56,6 +57,9 @@ def run_simulation(
 
     baseline_operating_profit = latest_row["revenue"] - latest_row["cogs"] - latest_row["operating_expenses"]
     profit_delta = simulated_row["net_profit"] - baseline_operating_profit
+    if math.isnan(profit_delta):
+        profit_delta = 0.0  # costs or revenue never uploaded: levers can't move a profit we don't know
+    cash_known = baseline_features["cash_balance"] is not None  # burn is meaningless without a cash balance
     simulated_burn = max(0.0, baseline_burn - profit_delta)
     simulated_runway = estimate_runway(simulated_features["cash_balance"], simulated_burn)
 
@@ -71,7 +75,7 @@ def run_simulation(
             "health_score": baseline_health["score"],
             "health_label": baseline_health["label"],
             "health_breakdown": baseline_health["breakdown"],
-            "avg_monthly_burn": round(baseline_burn, 2),
+            "avg_monthly_burn": round(baseline_burn, 2) if cash_known else None,
             "runway_months": baseline_runway,
         },
         "simulated": {
@@ -79,7 +83,7 @@ def run_simulation(
             "health_score": simulated_health["score"],
             "health_label": simulated_health["label"],
             "health_breakdown": simulated_health["breakdown"],
-            "avg_monthly_burn": round(simulated_burn, 2),
+            "avg_monthly_burn": round(simulated_burn, 2) if cash_known else None,
             "runway_months": simulated_runway,
         },
     }

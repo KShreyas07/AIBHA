@@ -25,6 +25,7 @@ logger = get_logger(__name__)
 ARTIFACTS_DIR = Path(__file__).parent / "artifacts"
 MODEL_PATH = ARTIFACTS_DIR / "bankruptcy_classifier.joblib"
 META_PATH = ARTIFACTS_DIR / "bankruptcy_classifier_meta.json"
+TRAINING_DATA_PATH = ARTIFACTS_DIR / "bankruptcy_training_data.csv"
 
 # Full interface accepted from callers (matches summarize_features() output);
 # `customer_growth_rate` has no equivalent in the training dataset and is accepted for
@@ -63,6 +64,8 @@ class RealDataClassifier:
         with open(META_PATH) as f:
             self._meta = json.load(f)
         self._model_feature_order = self._meta["feature_order"]
+        # A feature the company never uploaded is filled with its training median, not 0.
+        self._fill_values = pd.read_csv(TRAINING_DATA_PATH, usecols=self._model_feature_order).median()
         self._warning_threshold = self._meta["warning_threshold"]
         self._critical_threshold = self._meta["critical_threshold"]
         self._shap_explainer = None  # lazy — shap import/init is relatively expensive
@@ -73,11 +76,13 @@ class RealDataClassifier:
             self._meta["test_metrics"]["pr_auc"],
         )
 
+    def _row(self, features: dict) -> pd.DataFrame:
+        values = [features.get(f) for f in self._model_feature_order]
+        row = pd.DataFrame([values], columns=self._model_feature_order, dtype=float)
+        return row.fillna(self._fill_values)
+
     def predict(self, features: dict) -> dict:
-        row = pd.DataFrame(
-            [[features.get(f, 0) or 0 for f in self._model_feature_order]],
-            columns=self._model_feature_order,
-        )
+        row = self._row(features)
         risk_probability = float(self._model.predict_proba(row)[0][1])
 
         if risk_probability >= self._critical_threshold:
@@ -114,10 +119,7 @@ class RealDataClassifier:
         if self._shap_explainer is None:
             self._shap_explainer = shap.TreeExplainer(self._model)
 
-        row = pd.DataFrame(
-            [[features.get(f, 0) or 0 for f in self._model_feature_order]],
-            columns=self._model_feature_order,
-        )
+        row = self._row(features)
         shap_values = self._shap_explainer.shap_values(row)
         if isinstance(shap_values, list):
             shap_values = shap_values[1]  # positive (at-risk) class contribution
@@ -137,7 +139,8 @@ class RealDataClassifier:
                 "increases_risk": bool(contribution > 0),
             }
             for feature, contribution, value in ranked
-            if feature not in EXPLANATION_EXCLUDED_FEATURES
+            # An imputed (never uploaded) feature is not a real reason about this company.
+            if feature not in EXPLANATION_EXCLUDED_FEATURES and features.get(feature) is not None
         ]
         return factors[:top_n]
 

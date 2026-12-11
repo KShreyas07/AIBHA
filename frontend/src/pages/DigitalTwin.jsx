@@ -35,7 +35,8 @@ function Lever({ label, value, onChange, min, max, step = 1, suffix = "%" }) {
   );
 }
 
-function runwayText(months) {
+function runwayText(months, burn) {
+  if (burn == null) return "No cash data";
   if (months == null) return "Stable / growing";
   return `${months} month${months === 1 ? "" : "s"}`;
 }
@@ -184,13 +185,13 @@ export default function DigitalTwin() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs uppercase tracking-wide text-ink-500">Current</p>
-                <p className="text-2xl font-semibold text-ink-900">{runwayText(result.baseline.runway_months)}</p>
+                <p className="text-2xl font-semibold text-ink-900">{runwayText(result.baseline.runway_months, result.baseline.avg_monthly_burn)}</p>
                 <p className="text-xs text-ink-400">Burn {money(result.baseline.avg_monthly_burn)}/mo</p>
               </div>
               <span className="text-2xl text-ink-300">→</span>
               <div>
                 <p className="text-xs uppercase tracking-wide text-ink-500">What-If</p>
-                <p className="text-2xl font-semibold text-ink-900">{runwayText(result.simulated.runway_months)}</p>
+                <p className="text-2xl font-semibold text-ink-900">{runwayText(result.simulated.runway_months, result.simulated.avg_monthly_burn)}</p>
                 <p className="text-xs text-ink-400">Burn {money(result.simulated.avg_monthly_burn)}/mo</p>
               </div>
             </div>

@@ -20,19 +20,19 @@ class FinancialData(Base):
 
     period: Mapped[date] = mapped_column(Date, nullable=False)  # first day of month
 
-    # Raw core figures
-    revenue: Mapped[float] = mapped_column(Numeric(18, 2), default=0)
-    cogs: Mapped[float] = mapped_column(Numeric(18, 2), default=0)
-    operating_expenses: Mapped[float] = mapped_column(Numeric(18, 2), default=0)
-    net_profit: Mapped[float] = mapped_column(Numeric(18, 2), default=0)
-    cash_balance: Mapped[float] = mapped_column(Numeric(18, 2), default=0)
-    current_assets: Mapped[float] = mapped_column(Numeric(18, 2), default=0)
-    current_liabilities: Mapped[float] = mapped_column(Numeric(18, 2), default=0)
-    total_debt: Mapped[float] = mapped_column(Numeric(18, 2), default=0)
-    total_equity: Mapped[float] = mapped_column(Numeric(18, 2), default=0)
-    inventory_value: Mapped[float] = mapped_column(Numeric(18, 2), default=0)
-    inventory_sold: Mapped[float] = mapped_column(Numeric(18, 2), default=0)
-    customers_count: Mapped[float] = mapped_column(Numeric(18, 2), default=0)
+    # Raw core figures — None means the company never uploaded it (unknown), which is not the same as 0.
+    revenue: Mapped[float | None] = mapped_column(Numeric(18, 2), nullable=True)
+    cogs: Mapped[float | None] = mapped_column(Numeric(18, 2), nullable=True)
+    operating_expenses: Mapped[float | None] = mapped_column(Numeric(18, 2), nullable=True)
+    net_profit: Mapped[float | None] = mapped_column(Numeric(18, 2), nullable=True)
+    cash_balance: Mapped[float | None] = mapped_column(Numeric(18, 2), nullable=True)
+    current_assets: Mapped[float | None] = mapped_column(Numeric(18, 2), nullable=True)
+    current_liabilities: Mapped[float | None] = mapped_column(Numeric(18, 2), nullable=True)
+    total_debt: Mapped[float | None] = mapped_column(Numeric(18, 2), nullable=True)
+    total_equity: Mapped[float | None] = mapped_column(Numeric(18, 2), nullable=True)
+    inventory_value: Mapped[float | None] = mapped_column(Numeric(18, 2), nullable=True)
+    inventory_sold: Mapped[float | None] = mapped_column(Numeric(18, 2), nullable=True)
+    customers_count: Mapped[float | None] = mapped_column(Numeric(18, 2), nullable=True)
 
     # Engineered features
     revenue_growth_pct: Mapped[float | None] = mapped_column(Numeric(9, 4), nullable=True)

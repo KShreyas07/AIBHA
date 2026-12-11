@@ -16,20 +16,22 @@ def _clamp(value: float, lo: float = 0.0, hi: float = 1.0) -> float:
     return max(lo, min(hi, value))
 
 
-def _estimate_impact(fraction: float, annual_base: float) -> float:
+def _estimate_impact(fraction: float, annual_base: float | None) -> float | None:
     """Order-of-magnitude estimate, not a precise forecast: `fraction` of an annualized
     base figure (revenue or expenses), scaled by how far a metric sits into its unhealthy
-    range. Intentionally conservative — the UI presents this as an estimate."""
-    return round(_clamp(fraction) * annual_base, 2)
+    range. Intentionally conservative — the UI presents this as an estimate. None when
+    the base figure was never uploaded."""
+    return None if annual_base is None else round(_clamp(fraction) * annual_base, 2)
 
 
 def _rule_based_recommendations(features: dict, risks: list[dict]) -> list[dict]:
     recs: list[dict] = []
-    annual_revenue = (features.get("revenue") or 0) * 12
-    annual_expenses = (features.get("monthly_expenses") or 0) * 12
+    # Each rule skips a metric with no uploaded data (None) rather than reading it as 0.
+    annual_revenue = features["revenue"] * 12 if features.get("revenue") is not None else None
+    annual_expenses = features["monthly_expenses"] * 12 if features.get("monthly_expenses") is not None else None
 
-    operating_margin = features.get("operating_margin_pct") or 0
-    if operating_margin < 10:
+    operating_margin = features.get("operating_margin_pct")
+    if operating_margin is not None and operating_margin < 10:
         gap = _clamp((10 - operating_margin) / 10)
         recs.append({
             "category": "expenses", "priority": "high",
@@ -41,8 +43,8 @@ def _rule_based_recommendations(features: dict, risks: list[dict]) -> list[dict]
             "difficulty": "medium",
         })
 
-    inventory_turnover = features.get("inventory_turnover") or 0
-    if inventory_turnover < 1:
+    inventory_turnover = features.get("inventory_turnover")
+    if inventory_turnover is not None and inventory_turnover < 1:
         gap = _clamp(1 - inventory_turnover)
         recs.append({
             "category": "inventory", "priority": "medium",
@@ -54,8 +56,8 @@ def _rule_based_recommendations(features: dict, risks: list[dict]) -> list[dict]
             "difficulty": "medium",
         })
 
-    customer_growth = features.get("customer_growth_rate") or 0
-    if customer_growth < 2:
+    customer_growth = features.get("customer_growth_rate")
+    if customer_growth is not None and customer_growth < 2:
         gap = _clamp((2 - customer_growth) / 10)
         recs.append({
             "category": "customer", "priority": "medium",
@@ -67,8 +69,8 @@ def _rule_based_recommendations(features: dict, risks: list[dict]) -> list[dict]
             "difficulty": "high",
         })
 
-    cash_ratio = features.get("cash_ratio") or 0
-    if cash_ratio < 0.5:
+    cash_ratio = features.get("cash_ratio")
+    if cash_ratio is not None and cash_ratio < 0.5:
         gap = _clamp((0.5 - cash_ratio) / 0.5)
         recs.append({
             "category": "cash", "priority": "high",
@@ -80,8 +82,8 @@ def _rule_based_recommendations(features: dict, risks: list[dict]) -> list[dict]
             "difficulty": "low",
         })
 
-    debt_ratio = features.get("debt_ratio") or 0
-    if debt_ratio > 0.5:
+    debt_ratio = features.get("debt_ratio")
+    if debt_ratio is not None and debt_ratio > 0.5:
         gap = _clamp((debt_ratio - 0.5) / 0.5)
         recs.append({
             "category": "debt", "priority": "medium",
@@ -93,8 +95,8 @@ def _rule_based_recommendations(features: dict, risks: list[dict]) -> list[dict]
             "difficulty": "high",
         })
 
-    revenue_growth = features.get("revenue_growth_pct") or 0
-    if revenue_growth < 0:
+    revenue_growth = features.get("revenue_growth_pct")
+    if revenue_growth is not None and revenue_growth < 0:
         gap = _clamp(-revenue_growth / 20)
         recs.append({
             "category": "marketing", "priority": "high",

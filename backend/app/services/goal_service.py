@@ -34,6 +34,8 @@ def create_goal(db: Session, company: Company, label: str, metric: str, target_v
 
     features = summarize_features(df)
     baseline_value = features[FEATURE_KEY[metric]]
+    if baseline_value is None:
+        raise ValueError(f"No {metric.replace('_', ' ')} data uploaded yet to set a goal against")
 
     goal = Goal(
         company_id=company.id,
@@ -105,7 +107,9 @@ def list_goals(db: Session, company_id: uuid.UUID) -> list[dict]:
 
     results = []
     for g in goals:
-        current_value = features.get(FEATURE_KEY[g.metric], float(g.baseline_value))
+        current_value = features.get(FEATURE_KEY[g.metric])
+        if current_value is None:
+            current_value = float(g.baseline_value)
         progress = _progress(g.metric, float(g.baseline_value), current_value, float(g.target_value))
         on_track, projected_value = _on_track(
             df, g.metric, float(g.target_value), g.target_date, progress["achieved"], current_value

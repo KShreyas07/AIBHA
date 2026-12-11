@@ -19,6 +19,11 @@ from app.services.data_processing_service import get_company_financial_dataframe
 from app.services.prediction_service import get_latest_prediction
 
 
+def _fmt(value, spec: str, suffix: str = "") -> str:
+    # A figure the company never uploaded prints as "Not uploaded", not 0.
+    return "Not uploaded" if value is None else format(value, spec) + suffix
+
+
 def generate_report(db: Session, company: Company) -> Report:
     df = get_company_financial_dataframe(db, company.id)
     if df.empty:
@@ -50,15 +55,15 @@ def generate_report(db: Session, company: Company) -> Report:
     health_score = float(prediction.health_score) if prediction else 0
     story.append(Paragraph(
         f"{company.name} is currently classified as <b>{health_class}</b> with a Business Health Score of "
-        f"<b>{health_score}/100</b>. Latest monthly revenue is {features['revenue']:,.2f} with a profit margin of "
-        f"{features['profit_margin_pct']:.1f}% and revenue growth of {features['revenue_growth_pct']:.1f}%.",
+        f"<b>{health_score}/100</b>. Latest monthly revenue is {_fmt(features['revenue'], ',.2f')} with a profit margin of "
+        f"{_fmt(features['profit_margin_pct'], '.1f', '%')} and revenue growth of {_fmt(features['revenue_growth_pct'], '.1f', '%')}.",
         styles["Normal"],
     ))
     story.append(Spacer(1, 0.4 * cm))
 
     story.append(Paragraph("Financial Summary", styles["Heading2"]))
     fin_table_data = [["Metric", "Value"]] + [
-        [k.replace("_", " ").title(), f"{v:,.2f}"] for k, v in features.items()
+        [k.replace("_", " ").title(), _fmt(v, ",.2f")] for k, v in features.items()
     ]
     fin_table = Table(fin_table_data, colWidths=[8 * cm, 8 * cm])
     fin_table.setStyle(TableStyle([
@@ -72,7 +77,7 @@ def generate_report(db: Session, company: Company) -> Report:
 
     story.append(Paragraph("Health Score Breakdown", styles["Heading2"]))
     breakdown = (prediction.health_score_breakdown or {}).get("points", {}) if prediction else {}
-    hs_table_data = [["Component", "Points"]] + [[k.replace("_", " ").title(), v] for k, v in breakdown.items()]
+    hs_table_data = [["Component", "Points"]] + [[k.replace("_", " ").title(), "Not uploaded" if v is None else v] for k, v in breakdown.items()]
     hs_table = Table(hs_table_data, colWidths=[8 * cm, 8 * cm])
     hs_table.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1f2937")),

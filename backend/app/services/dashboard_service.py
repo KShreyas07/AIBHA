@@ -1,5 +1,6 @@
 import uuid
 
+import pandas as pd
 from sqlalchemy.orm import Session
 
 from app.ml.feature_engineering import summarize_features
@@ -29,16 +30,18 @@ def get_dashboard(db: Session, company_id: uuid.UUID) -> dict:
         "prediction": prediction.health_class if prediction else None,
     }
 
+    def num(value) -> float | None:
+        # Never-uploaded figures are None (a chart gap / "—"), not 0; NaN isn't valid JSON either.
+        return float(value) if pd.notna(value) else None
+
     def trend(col: str) -> list[dict]:
-        return [
-            {"period": row.period.strftime("%Y-%m-%d"), "value": float(getattr(row, col) or 0)}
-            for row in df.itertuples()
-        ]
+        return [{"period": row.period.strftime("%Y-%m-%d"), "value": num(getattr(row, col))} for row in df.itertuples()]
 
     charts = {
         "revenue_trend": trend("revenue"),
         "expense_trend": [
-            {"period": row.period.strftime("%Y-%m-%d"), "value": float((row.operating_expenses or 0) + (row.cogs or 0))}
+            {"period": row.period.strftime("%Y-%m-%d"),
+             "value": num(pd.Series([row.operating_expenses, row.cogs], dtype=float).sum(min_count=1))}
             for row in df.itertuples()
         ],
         "profit_trend": trend("net_profit"),
@@ -46,17 +49,17 @@ def get_dashboard(db: Session, company_id: uuid.UUID) -> dict:
     }
 
     latest = df.iloc[-1]
+    in_stock = num(latest["inventory_value"])
+    if in_stock is not None and num(latest["inventory_sold"]) is not None:
+        in_stock = max(in_stock - num(latest["inventory_sold"]), 0)
     pie_charts = {
-        "expenses": {"COGS": float(latest["cogs"]), "Operating Expenses": float(latest["operating_expenses"])},
+        "expenses": {"COGS": num(latest["cogs"]), "Operating Expenses": num(latest["operating_expenses"])},
         "revenue_composition": {
-            "Net Profit": float(latest["net_profit"]),
-            "COGS": float(latest["cogs"]),
-            "Operating Expenses": float(latest["operating_expenses"]),
+            "Net Profit": num(latest["net_profit"]),
+            "COGS": num(latest["cogs"]),
+            "Operating Expenses": num(latest["operating_expenses"]),
         },
-        "inventory": {
-            "In Stock": max(float(latest["inventory_value"]) - float(latest["inventory_sold"]), 0),
-            "Sold": float(latest["inventory_sold"]),
-        },
+        "inventory": {"In Stock": in_stock, "Sold": num(latest["inventory_sold"])},
     }
 
     forecasts = db.query(Forecast).filter(Forecast.company_id == company_id).order_by(Forecast.period).all()

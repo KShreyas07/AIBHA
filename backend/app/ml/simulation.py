@@ -13,10 +13,16 @@ Revenue growth % and customer growth % are carried through unchanged from the ba
 they're period-over-period trend metrics, and a single hypothetical snapshot has no new
 trend to derive them from.
 """
+import math
 
 
 def _safe_div(numerator: float, denominator: float) -> float:
-    return numerator / denominator if denominator else 0.0
+    # Zero or unknown (NaN) denominator -> unknown, matching feature_engineering's ratios.
+    return numerator / denominator if denominator and not math.isnan(denominator) else math.nan
+
+
+def _known(value: float) -> float | None:
+    return None if value is None or math.isnan(value) else value
 
 
 def apply_levers(
@@ -32,11 +38,14 @@ def apply_levers(
     cogs = latest_row["cogs"] * (1 + expenses_change_pct / 100)
     operating_expenses = latest_row["operating_expenses"] * (1 + expenses_change_pct / 100)
     net_profit = revenue - cogs - operating_expenses
-    total_debt = max(0.0, latest_row["total_debt"] * (1 + debt_change_pct / 100))
+    total_debt = latest_row["total_debt"] * (1 + debt_change_pct / 100)
+    total_debt = total_debt if math.isnan(total_debt) else max(0.0, total_debt)  # max() would turn unknown into 0
 
     # Cash moves by the injection plus however much this month's (simplified,
     # revenue-cogs-opex) operating profit improved relative to the baseline.
     profit_delta = net_profit - baseline_operating_profit
+    if math.isnan(profit_delta):
+        profit_delta = 0.0  # revenue or costs never uploaded: don't let them wipe out a known cash balance
     cash_balance = latest_row["cash_balance"] + cash_injection + profit_delta
 
     return {
@@ -53,7 +62,7 @@ def apply_levers(
 def compute_ratios(row: dict) -> dict:
     """Mirrors the per-row ratio formulas in feature_engineering.engineer_features."""
     revenue = row["revenue"]
-    return {
+    ratios = {
         "revenue": revenue,
         "monthly_expenses": row["operating_expenses"] + row["cogs"],
         "net_profit": row["net_profit"],
@@ -65,9 +74,13 @@ def compute_ratios(row: dict) -> dict:
         "debt_ratio": _safe_div(row["total_debt"], row["total_equity"] + row["total_debt"]),
         "inventory_turnover": _safe_div(row["inventory_sold"], row["inventory_value"]),
     }
+    # Unknown inputs come out as None, the same "not uploaded" marker summarize_features uses.
+    return {key: _known(value) for key, value in ratios.items()}
 
 
-def estimate_runway(cash_balance: float, monthly_burn: float) -> float | None:
+def estimate_runway(cash_balance: float | None, monthly_burn: float) -> float | None:
+    if cash_balance is None:
+        return None
     if cash_balance <= 0:
         return 0.0
     if monthly_burn <= 0:

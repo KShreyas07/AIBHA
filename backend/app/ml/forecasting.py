@@ -150,6 +150,8 @@ def forecast_metric(df: pd.DataFrame, metric: str, horizon_months: int = 6) -> l
     series = df[["period", column]].rename(columns={"period": "ds", column: "y"}).dropna()
     series["ds"] = pd.to_datetime(series["ds"])
 
+    if series.empty:
+        raise ValueError(f"No {metric.replace('_', ' ')} data uploaded yet")
     if len(series) < 3:
         raise ValueError("At least 3 months of data are required to generate a forecast")
 
