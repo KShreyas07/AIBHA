@@ -24,5 +24,6 @@ backend/research/results/*.joblib
 backend/research/results/*.png
 
 frontend/node_modules
+paper/node_modules
 frontend/dist
 backend/catboost_info/
