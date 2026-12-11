@@ -84,7 +84,7 @@ export default function ChatWidget() {
   }
 
   return (
-    <div className="fixed bottom-6 right-6 flex h-[32rem] w-96 flex-col overflow-hidden rounded-3xl border border-ink-100 bg-white shadow-2xl shadow-ink-900/10">
+    <div className="fixed inset-x-3 bottom-3 z-50 flex h-[min(32rem,calc(100dvh-1.5rem))] flex-col overflow-hidden rounded-3xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-96 border border-ink-100 bg-white shadow-2xl shadow-ink-900/10">
       <div className="flex items-center justify-between border-b border-ink-100 bg-cream-50 px-4 py-3">
         <div>
           <p className="font-display text-sm font-semibold text-ink-900">AI CFO</p>

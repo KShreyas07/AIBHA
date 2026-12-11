@@ -75,7 +75,7 @@ export default function Recommendations() {
 
   return (
     <AppLayout>
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold text-ink-900">AI Action Planner</h1>
           <p className="text-sm text-ink-500">Ranked by estimated annual impact.</p>

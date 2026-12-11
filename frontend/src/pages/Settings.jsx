@@ -14,8 +14,8 @@ export default function Settings() {
         <div className="card">
           <h2 className="mb-3 font-semibold text-ink-900">Account</h2>
           <dl className="space-y-2 text-sm">
-            <div className="flex justify-between"><dt className="text-ink-500">Name</dt><dd className="text-ink-900">{user?.full_name}</dd></div>
-            <div className="flex justify-between"><dt className="text-ink-500">Email</dt><dd className="text-ink-900">{user?.email}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-ink-500">Name</dt><dd className="min-w-0 break-words text-right text-ink-900">{user?.full_name}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-ink-500">Email</dt><dd className="min-w-0 break-words text-right text-ink-900">{user?.email}</dd></div>
           </dl>
           <button className="btn-secondary mt-4 text-xs" onClick={logout}>Logout</button>
         </div>
@@ -24,11 +24,11 @@ export default function Settings() {
           <h2 className="mb-3 font-semibold text-ink-900">Active Company</h2>
           {selectedCompany ? (
             <dl className="space-y-2 text-sm">
-              <div className="flex justify-between"><dt className="text-ink-500">Name</dt><dd className="text-ink-900">{selectedCompany.name}</dd></div>
-              <div className="flex justify-between"><dt className="text-ink-500">Industry</dt><dd className="text-ink-900">{selectedCompany.industry}</dd></div>
-              <div className="flex justify-between"><dt className="text-ink-500">Country</dt><dd className="text-ink-900">{selectedCompany.country}</dd></div>
-              <div className="flex justify-between"><dt className="text-ink-500">Business Size</dt><dd className="text-ink-900">{selectedCompany.business_size}</dd></div>
-              <div className="flex justify-between"><dt className="text-ink-500">Employees</dt><dd className="text-ink-900">{selectedCompany.employees}</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-ink-500">Name</dt><dd className="min-w-0 break-words text-right text-ink-900">{selectedCompany.name}</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-ink-500">Industry</dt><dd className="min-w-0 break-words text-right text-ink-900">{selectedCompany.industry}</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-ink-500">Country</dt><dd className="min-w-0 break-words text-right text-ink-900">{selectedCompany.country}</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-ink-500">Business Size</dt><dd className="min-w-0 break-words text-right text-ink-900">{selectedCompany.business_size}</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-ink-500">Employees</dt><dd className="min-w-0 break-words text-right text-ink-900">{selectedCompany.employees}</dd></div>
             </dl>
           ) : (
             <p className="text-sm text-ink-400">No company selected. Manage companies from the Companies page.</p>

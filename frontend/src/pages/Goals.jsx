@@ -101,7 +101,7 @@ export default function Goals() {
             onChange={(e) => setForm({ ...form, label: e.target.value })}
           />
         </div>
-        <div>
+        <div className="w-full sm:w-auto">
           <label className="label">Metric</label>
           <select className="input" value={form.metric} onChange={(e) => setForm({ ...form, metric: e.target.value })}>
             {METRICS.map((m) => (
@@ -109,7 +109,7 @@ export default function Goals() {
             ))}
           </select>
         </div>
-        <div>
+        <div className="w-full sm:w-auto">
           <label className="label">Target Value ($)</label>
           <input
             type="number"
@@ -118,7 +118,7 @@ export default function Goals() {
             onChange={(e) => setForm({ ...form, target_value: e.target.value })}
           />
         </div>
-        <div>
+        <div className="w-full sm:w-auto">
           <label className="label">Target Date</label>
           <input
             type="date"
@@ -150,7 +150,7 @@ export default function Goals() {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${badge.className}`}>
+                  <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${badge.className}`}>
                     {badge.text}
                   </span>
                   <button className="text-xs text-ink-400 hover:text-red-600" onClick={() => removeGoal(g.id)}>
@@ -159,7 +159,7 @@ export default function Goals() {
                 </div>
               </div>
               <ProgressBar pct={g.progress_pct} achieved={g.achieved} onTrack={g.on_track} />
-              <div className="mt-2 flex justify-between text-xs text-ink-500">
+              <div className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-ink-500">
                 <span>Started at {money(g.baseline_value)}</span>
                 <span>Now: {money(g.current_value)}</span>
                 {g.projected_value != null && <span>Projected by target date: {money(g.projected_value)}</span>}

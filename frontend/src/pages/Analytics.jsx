@@ -54,7 +54,7 @@ export default function Analytics() {
           <div className="space-y-4">
             {Object.entries(benchmark.metrics).map(([key, m]) => (
               <div key={key}>
-                <div className="mb-1 flex justify-between text-sm">
+                <div className="mb-1 flex flex-col gap-0.5 text-sm sm:flex-row sm:justify-between sm:gap-4">
                   <span className="text-ink-700">{METRIC_LABELS[key] || key}</span>
                   <span className="text-ink-500">
                     You: {m.company_value} · Industry avg: {m.industry_average} · Percentile: {m.percentile}%
@@ -69,7 +69,7 @@ export default function Analytics() {
 
       <div className="card overflow-x-auto">
         <h2 className="mb-3 font-semibold text-ink-900">Monthly Financial Data</h2>
-        <table className="w-full min-w-[900px] text-left text-sm">
+        <table className="w-full min-w-[900px] whitespace-nowrap text-left text-sm">
           <thead>
             <tr className="border-b border-ink-100 text-ink-500">
               <th className="py-2 pr-4">Period</th>

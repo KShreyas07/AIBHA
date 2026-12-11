@@ -127,7 +127,7 @@ export default function Dashboard() {
 
   return (
     <AppLayout>
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold text-ink-900">{selectedCompany?.name || "Dashboard"}</h1>
           <p className="text-sm text-ink-500">{selectedCompany?.industry}</p>
@@ -169,7 +169,7 @@ export default function Dashboard() {
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <StatCard label="Revenue" value={money(data.cards.revenue)} />
             <StatCard label="Profit" value={money(data.cards.profit)} accent={data.cards.profit >= 0 ? "text-emerald-600" : "text-red-600"} />
             <StatCard label="Expenses" value={money(data.cards.expenses)} />

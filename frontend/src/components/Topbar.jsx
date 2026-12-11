@@ -28,14 +28,14 @@ export default function Topbar({ onMenu }) {
             </option>
           ))}
         </select>
-        <div className="hidden sm:block">
+        <div className="hidden lg:block">
           <button className="btn-secondary text-xs" onClick={() => navigate("/companies")}>
             + Manage Companies
           </button>
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-4">
-        <span className="hidden text-sm text-ink-500 sm:inline">{user?.full_name}</span>
+        <span className="hidden text-sm text-ink-500 lg:inline">{user?.full_name}</span>
         <button className="btn-secondary text-xs" onClick={logout}>
           Logout
         </button>
