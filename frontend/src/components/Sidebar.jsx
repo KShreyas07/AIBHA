@@ -1,31 +1,34 @@
 import { useEffect } from "react";
 import { NavLink } from "react-router-dom";
+import {
+  Building2, Compass, FileText, FlaskConical, LayoutDashboard, Lightbulb, LineChart, Settings, Target, TrendingUp, Upload,
+} from "lucide-react";
 
 const NAV_SECTIONS = [
   {
     title: "Main menu",
     items: [
-      { to: "/dashboard", label: "Dashboard", icon: "📊" },
-      { to: "/companies", label: "Companies", icon: "🏢" },
-      { to: "/upload", label: "Upload Data", icon: "📤" },
+      { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+      { to: "/companies", label: "Companies", icon: Building2 },
+      { to: "/upload", label: "Upload Data", icon: Upload },
     ],
   },
   {
     title: "Insights",
     items: [
-      { to: "/analytics", label: "Analytics", icon: "📈" },
-      { to: "/forecast", label: "Forecast", icon: "🔮" },
-      { to: "/recommendations", label: "Recommendations", icon: "💡" },
-      { to: "/goals", label: "Goals", icon: "🎯" },
-      { to: "/digital-twin", label: "Digital Twin", icon: "🧪" },
-      { to: "/briefing", label: "AI Briefing", icon: "🧭" },
+      { to: "/analytics", label: "Analytics", icon: LineChart },
+      { to: "/forecast", label: "Forecast", icon: TrendingUp },
+      { to: "/recommendations", label: "Recommendations", icon: Lightbulb },
+      { to: "/goals", label: "Goals", icon: Target },
+      { to: "/digital-twin", label: "Digital Twin", icon: FlaskConical },
+      { to: "/briefing", label: "AI Briefing", icon: Compass },
     ],
   },
   {
     title: "Preferences",
     items: [
-      { to: "/reports", label: "Reports", icon: "📄" },
-      { to: "/settings", label: "Settings", icon: "⚙️" },
+      { to: "/reports", label: "Reports", icon: FileText },
+      { to: "/settings", label: "Settings", icon: Settings },
     ],
   },
 ];
@@ -55,7 +58,7 @@ function SidebarContent({ onNavigate }) {
                     }`
                   }
                 >
-                  <span aria-hidden="true">{item.icon}</span>
+                  <item.icon className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
                   {item.label}
                 </NavLink>
               ))}

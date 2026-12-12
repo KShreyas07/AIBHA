@@ -1,19 +1,23 @@
 import { Link } from "react-router-dom";
+import { BarChart3, Compass, FlaskConical, Gauge, Lightbulb, MessageCircle, Target, TrendingUp, Wallet } from "lucide-react";
 
 const FEATURES = [
-  { icon: "📊", title: "Business Health Score", desc: "A 0-100 score across growth, profit, cash, inventory, debt and customers, validated against real outcomes." },
-  { icon: "💡", title: "AI Action Planner", desc: "Recommendations ranked by estimated yearly impact, with confidence and effort for each." },
-  { icon: "🏦", title: "Cash Runway Warning", desc: "How many months your cash lasts at the current burn rate, with an alert before it gets tight." },
-  { icon: "🔮", title: "Forecasting", desc: "6 and 12-month projections for revenue, profit, expenses and cash, from the best model for your data." },
-  { icon: "🧪", title: "Digital Twin", desc: "Try a price rise, a cost cut or new funding and see what it does to your score before you commit." },
-  { icon: "🎯", title: "Goal Tracking", desc: "Set a target and see whether you're on track to hit it by your deadline." },
-  { icon: "🧭", title: "AI Briefing", desc: "Four specialist agents review cash, risk, growth and goals, then sum it up in one briefing." },
-  { icon: "💬", title: "AI CFO", desc: "Ask about your numbers in plain English; it remembers the conversation." },
-  { icon: "📈", title: "Industry Benchmarking", desc: "See how your margins and ratios compare with your industry's averages." },
+  { icon: Gauge, title: "Business Health Score", desc: "A 0-100 score across growth, profit, cash, inventory, debt and customers, validated against real outcomes." },
+  { icon: Lightbulb, title: "AI Action Planner", desc: "Recommendations ranked by estimated yearly impact, with confidence and effort for each." },
+  { icon: Wallet, title: "Cash Runway Warning", desc: "How many months your cash lasts at the current burn rate, with an alert before it gets tight." },
+  { icon: TrendingUp, title: "Forecasting", desc: "6 and 12-month projections for revenue, profit, expenses and cash, from the best model for your data." },
+  { icon: FlaskConical, title: "Digital Twin", desc: "Try a price rise, a cost cut or new funding and see what it does to your score before you commit." },
+  { icon: Target, title: "Goal Tracking", desc: "Set a target and see whether you're on track to hit it by your deadline." },
+  { icon: Compass, title: "AI Briefing", desc: "Four specialist agents review cash, risk, growth and goals, then sum it up in one briefing." },
+  { icon: MessageCircle, title: "AI CFO", desc: "Ask about your numbers in plain English; it remembers the conversation." },
+  { icon: BarChart3, title: "Industry Benchmarking", desc: "See how your margins and ratios compare with your industry's averages." },
 ];
 
 // Icon tiles cycle through soft tints, as in the TrafficTrace tools grid.
-const TINTS = ["bg-brand-50", "bg-orange-50", "bg-emerald-50", "bg-violet-50", "bg-rose-50", "bg-sky-50"];
+const TINTS = [
+  "bg-brand-50 text-brand-600", "bg-orange-50 text-orange-600", "bg-emerald-50 text-emerald-600",
+  "bg-violet-50 text-violet-600", "bg-rose-50 text-rose-600", "bg-sky-50 text-sky-600",
+];
 
 const STATS = [
   { value: "12", label: "financial ratios engineered automatically from your uploads" },
@@ -107,7 +111,9 @@ export default function Landing() {
         <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-3">
           {FEATURES.map((f, i) => (
             <div key={f.title} className="card transition-transform duration-300 hover:-translate-y-1">
-              <div className={`flex h-11 w-11 items-center justify-center rounded-xl text-xl ${TINTS[i % TINTS.length]}`}>{f.icon}</div>
+              <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${TINTS[i % TINTS.length]}`}>
+                <f.icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+              </div>
               <h3 className="mt-4 font-display font-bold text-ink-900">{f.title}</h3>
               <p className="mt-1 text-sm text-ink-500">{f.desc}</p>
             </div>
