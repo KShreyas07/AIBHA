@@ -85,7 +85,7 @@ export default function ChatWidget() {
 
   return (
     <div className="fixed inset-x-3 bottom-3 z-50 flex h-[min(32rem,calc(100dvh-1.5rem))] flex-col overflow-hidden rounded-3xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-96 border border-ink-100 bg-white shadow-2xl shadow-ink-900/10">
-      <div className="flex items-center justify-between border-b border-ink-100 bg-cream-50 px-4 py-3">
+      <div className="flex items-center justify-between border-b border-ink-100 bg-surface-50 px-4 py-3">
         <div>
           <p className="font-display text-sm font-semibold text-ink-900">AI CFO</p>
           <p className="text-[10px] text-ink-400">Grounded in your live financial data</p>
@@ -105,7 +105,7 @@ export default function ChatWidget() {
           <div
             key={i}
             className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm ${
-              m.role === "user" ? "ml-auto bg-ink-900 text-cream-50" : "bg-cream-100 text-ink-900"
+              m.role === "user" ? "ml-auto bg-brand-500 text-white" : "bg-surface-100 text-ink-900"
             }`}
           >
             {m.text}
@@ -120,7 +120,7 @@ export default function ChatWidget() {
             <button
               key={s}
               onClick={() => send(s)}
-              className="rounded-full border border-ink-200 px-2 py-1 text-[11px] text-ink-500 hover:bg-cream-100"
+              className="rounded-full border border-ink-200 px-2 py-1 text-[11px] text-ink-500 hover:bg-surface-100"
             >
               {s}
             </button>

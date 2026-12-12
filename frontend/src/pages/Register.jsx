@@ -22,14 +22,14 @@ export default function Register() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-cream-100 px-4">
+    <div className="hero-bg flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-sm">
         <div className="mb-6 text-center">
-          <span className="font-display text-lg font-semibold text-ink-900">AIBHA</span>
-          <h1 className="mt-2 font-display text-xl font-semibold text-ink-900">Create your account</h1>
-          <p className="text-sm text-ink-500">Start analyzing your business health for free</p>
+          <Link to="/" className="font-display text-lg font-bold text-white">AIBHA</Link>
+          <h1 className="mt-2 font-display text-2xl font-bold text-white">Create your account</h1>
+          <p className="text-sm text-white/60">Start analyzing your business health for free</p>
         </div>
-        <form onSubmit={onSubmit} className="card space-y-4">
+        <form onSubmit={onSubmit} className="card animate-fade-up space-y-4 shadow-2xl shadow-black/30">
           {error && <p className="rounded-2xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
           <div>
             <label className="label">Full Name</label>
@@ -55,8 +55,8 @@ export default function Register() {
             {loading ? "Creating account…" : "Create Account"}
           </button>
         </form>
-        <p className="mt-4 text-center text-sm text-ink-500">
-          Already have an account? <Link to="/login" className="text-brand-500 hover:underline">Sign in</Link>
+        <p className="mt-4 text-center text-sm text-white/60">
+          Already have an account? <Link to="/login" className="font-medium text-brand-400 hover:underline">Sign in</Link>
         </p>
       </div>
     </div>

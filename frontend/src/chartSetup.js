@@ -20,23 +20,31 @@ ChartJS.register(
   ArcElement, RadarController, Title, Tooltip, Legend, Filler
 );
 
+// Blue and amber as the two lead series (as in the TrafficTrace reference), then status colours.
 export const CHART_COLORS = {
-  brand: "#C2410C",
-  green: "#3F7D4C",
-  amber: "#C2850F",
-  red: "#B4432F",
-  slate: "#948A78",
+  brand: "#3F6FEA",
+  orange: "#F59E42",
+  green: "#16A34A",
+  amber: "#F5B83D",
+  red: "#E5484D",
+  slate: "#8D94A6",
 };
+const TEXT = "#353C4E";
+const TICK = "#8D94A6";
+const GRID = "#ECEFF4";
 
 export const baseLineOptions = {
   responsive: true,
   maintainAspectRatio: false,
   plugins: {
-    legend: { labels: { color: "#453D31" } },
+    legend: { labels: { color: TEXT, usePointStyle: true, boxWidth: 8 } },
+    tooltip: { backgroundColor: "#141824", padding: 10, cornerRadius: 8, displayColors: false },
   },
+  elements: { point: { radius: 0, hoverRadius: 5 }, line: { borderWidth: 2.5 } },
+  interaction: { mode: "index", intersect: false },
   scales: {
-    x: { ticks: { color: "#726755" }, grid: { color: "#EEE7D7" } },
-    y: { ticks: { color: "#726755" }, grid: { color: "#EEE7D7" } },
+    x: { ticks: { color: TICK }, grid: { display: false }, border: { display: false } },
+    y: { ticks: { color: TICK }, grid: { color: GRID }, border: { display: false } },
   },
 };
 
@@ -53,7 +61,7 @@ export const basePieOptions = {
   responsive: true,
   maintainAspectRatio: false,
   plugins: {
-    legend: { position: "bottom", labels: { color: "#453D31" } },
+    legend: { position: "bottom", labels: { color: TEXT, usePointStyle: true, boxWidth: 8 } },
   },
 };
 
@@ -99,9 +107,9 @@ export const radarOptions = {
       min: 0,
       max: 100,
       ticks: { display: false, stepSize: 25 },
-      grid: { color: "#EEE7D7" },
-      angleLines: { color: "#EEE7D7" },
-      pointLabels: { color: "#453D31", font: { size: 11 } },
+      grid: { color: GRID },
+      angleLines: { color: GRID },
+      pointLabels: { color: TEXT, font: { size: 11 } },
     },
   },
   plugins: {
@@ -143,7 +151,7 @@ export function dnaTwinRadarDataset(baselineBreakdown, simulatedBreakdown) {
 export const twinRadarOptions = {
   ...radarOptions,
   plugins: {
-    legend: { display: true, position: "bottom", labels: { color: "#453D31", boxWidth: 12, font: { size: 11 } } },
+    legend: { display: true, position: "bottom", labels: { color: TEXT, boxWidth: 12, font: { size: 11 } } },
     tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label} — ${ctx.label}: ${ctx.raw}%` } },
   },
 };

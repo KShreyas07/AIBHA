@@ -54,7 +54,7 @@ const FORMAT_GUIDE = {
 };
 
 const STATUS_STYLES = {
-  uploaded: "bg-cream-200 text-ink-700",
+  uploaded: "bg-surface-200 text-ink-700",
   processing: "bg-amber-50 text-amber-700",
   processed: "bg-emerald-50 text-emerald-700",
   failed: "bg-red-50 text-red-600",
@@ -146,19 +146,19 @@ export default function Upload() {
             <p className="text-sm text-ink-500">{FORMAT_GUIDE[category].note}</p>
             <div>
               <p className="label mb-1">Required</p>
-              <p className="text-sm text-ink-700">A date/period column (e.g. <code className="rounded bg-cream-100 px-1">date</code>)</p>
+              <p className="text-sm text-ink-700">A date/period column (e.g. <code className="rounded bg-surface-100 px-1">date</code>)</p>
             </div>
             <div>
               <p className="label mb-1">Recommended columns</p>
               <ul className="list-inside list-disc space-y-0.5 text-sm text-ink-700">
                 {FORMAT_GUIDE[category].columns.map((col) => (
-                  <li key={col}><code className="rounded bg-cream-100 px-1">{col}</code></li>
+                  <li key={col}><code className="rounded bg-surface-100 px-1">{col}</code></li>
                 ))}
               </ul>
             </div>
             <div>
               <p className="label mb-1">Example header row</p>
-              <code className="block overflow-x-auto rounded-lg bg-cream-100 px-3 py-2 text-xs text-brand-500">
+              <code className="block overflow-x-auto rounded-lg bg-surface-100 px-3 py-2 text-xs text-brand-500">
                 {FORMAT_GUIDE[category].example}
               </code>
             </div>

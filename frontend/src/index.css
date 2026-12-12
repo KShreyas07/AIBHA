@@ -11,26 +11,50 @@ body {
 }
 
 h1, h2, h3, .font-display {
-  font-family: "Fraunces", serif;
-  font-optical-sizing: auto;
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+  letter-spacing: -0.02em;
 }
 
 .card {
-  @apply rounded-3xl border border-ink-100 bg-white p-5 shadow-sm shadow-ink-900/5;
+  @apply rounded-2xl border border-ink-100 bg-white p-5 shadow-[0_1px_2px_rgba(20,24,36,0.04)] transition-shadow duration-300 hover:shadow-[0_12px_28px_-16px_rgba(20,24,36,0.25)];
 }
 
 .btn-primary {
-  @apply inline-flex items-center justify-center rounded-full bg-ink-900 px-5 py-2.5 text-sm font-medium text-cream-50 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-full bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-brand-500/25 transition hover:bg-brand-600 hover:shadow-lg hover:shadow-brand-500/30 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
 }
 
 .btn-secondary {
-  @apply inline-flex items-center justify-center rounded-full border border-ink-200 bg-white px-5 py-2.5 text-sm font-medium text-ink-700 transition hover:border-ink-900 hover:text-ink-900;
+  @apply inline-flex items-center justify-center gap-2 rounded-full border border-ink-200 bg-white px-5 py-2.5 text-sm font-medium text-ink-700 transition hover:border-brand-400 hover:text-brand-600 active:scale-[0.98];
 }
 
 .input {
-  @apply w-full rounded-2xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-900 placeholder-ink-400 outline-none transition focus:border-brand-500 focus:ring-1 focus:ring-brand-500;
+  @apply w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-900 placeholder-ink-400 outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15;
 }
 
 .label {
   @apply mb-1 block text-xs font-medium uppercase tracking-wide text-ink-500;
+}
+
+/* Dark navy backdrop with soft blue and amber glows, for the landing page and sign-in screens. */
+.hero-bg {
+  background:
+    radial-gradient(55% 50% at 78% 18%, rgba(63, 111, 234, 0.5), transparent 70%),
+    radial-gradient(35% 35% at 8% 85%, rgba(245, 158, 66, 0.16), transparent 70%),
+    radial-gradient(30% 30% at 50% 100%, rgba(99, 139, 250, 0.18), transparent 70%),
+    #070b1a;
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+.animate-fade-up { animation: fade-up 0.45s ease-out both; }
+.animate-float { animation: float 6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up, .animate-float { animation: none; }
 }

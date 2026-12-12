@@ -96,15 +96,15 @@ export default function Recommendations() {
               <span className="text-xl">{CATEGORY_ICON[r.category] || "💡"}</span>
               <div className="flex-1">
                 <div className="mb-1 flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-cream-100 px-2 py-0.5 text-[10px] uppercase text-ink-500">{r.category}</span>
-                  <span className="rounded-full bg-cream-100 px-2 py-0.5 text-[10px] uppercase text-ink-500">{r.priority} priority</span>
+                  <span className="rounded-full bg-surface-100 px-2 py-0.5 text-[10px] uppercase text-ink-500">{r.category}</span>
+                  <span className="rounded-full bg-surface-100 px-2 py-0.5 text-[10px] uppercase text-ink-500">{r.priority} priority</span>
                   {r.difficulty && (
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] uppercase ${DIFFICULTY_STYLES[r.difficulty] || "text-ink-500 bg-cream-100"}`}>
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] uppercase ${DIFFICULTY_STYLES[r.difficulty] || "text-ink-500 bg-surface-100"}`}>
                       {r.difficulty} effort
                     </span>
                   )}
                   {r.impact_estimate != null && (
-                    <span className="rounded-full bg-ink-900 px-2 py-0.5 text-[10px] font-semibold text-cream-50">
+                    <span className="rounded-full bg-ink-900 px-2 py-0.5 text-[10px] font-semibold text-surface-50">
                       {formatMoney(r.impact_estimate, selectedCompany?.currency, { signed: true })}/yr
                     </span>
                   )}

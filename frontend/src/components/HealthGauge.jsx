@@ -16,13 +16,14 @@ export default function HealthGauge({ score = 0, label = "N/A" }) {
   const x = cx + radius * Math.cos(toRad(angle));
   const y = cy - radius * Math.sin(toRad(angle));
   const largeArc = angle > 180 ? 1 : 0;
-  const color = LABEL_COLORS[label] || "#6366f1";
+  const color = LABEL_COLORS[label] || "#3F6FEA";
 
   return (
     <div className="flex flex-col items-center">
       <svg width="200" height="120" viewBox="0 0 200 120">
-        <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#EEE7D7" strokeWidth="16" strokeLinecap="round" />
+        <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#ECEFF4" strokeWidth="16" strokeLinecap="round" />
         <path
+          className="transition-all duration-700"
           d={`M 20 100 A 80 80 0 ${largeArc} 1 ${x} ${y}`}
           fill="none"
           stroke={color}

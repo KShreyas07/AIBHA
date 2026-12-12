@@ -5,35 +5,42 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Warm cream surfaces
-        cream: {
-          50: "#FEFDFB",
-          100: "#FAF6EC",
-          200: "#F3EBD8",
-          300: "#E8DCBE",
+        // Cool light-grey app surfaces (TrafficTrace-style dashboard)
+        surface: {
+          50: "#FAFBFD",
+          100: "#F2F4F8",
+          200: "#E8ECF3",
+          300: "#DAE0EA",
         },
-        // Warm near-black ink for text
+        // Slate text
         ink: {
-          900: "#211C15",
-          700: "#453D31",
-          500: "#726755",
-          400: "#948A78",
-          300: "#B8AF9E",
-          200: "#DED5C2",
-          100: "#EEE7D7",
+          900: "#141824",
+          700: "#353C4E",
+          500: "#646C80",
+          400: "#8D94A6",
+          300: "#B9BFCC",
+          200: "#DBDFE7",
+          100: "#ECEFF4",
         },
-        // Terracotta accent — echoes the warm-orange tones in the reference
+        // Electric blue accent (both references)
         brand: {
-          50: "#FDF1EA",
-          100: "#FADFCC",
-          400: "#E1723A",
-          500: "#C85A28",
-          600: "#B14A1E",
-          700: "#8F3A17",
+          50: "#EEF3FF",
+          100: "#DCE6FF",
+          400: "#638BFA",
+          500: "#3F6FEA",
+          600: "#2F5BD3",
+          700: "#2448A8",
+        },
+        // Deep navy for the dark sidebar and the landing hero (OneText-style)
+        night: {
+          950: "#070B1A",
+          900: "#0E1426",
+          800: "#161D33",
+          700: "#222A44",
         },
       },
       fontFamily: {
-        display: ["'Fraunces'", "serif"],
+        display: ["'Plus Jakarta Sans'", "'Inter'", "sans-serif"],
         sans: ["'Inter'", "system-ui", "sans-serif"],
       },
       borderRadius: {

@@ -26,7 +26,7 @@ function Lever({ label, value, onChange, min, max, step = 1, suffix = "%", forma
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
         className="w-full"
-        style={{ accentColor: "#C2410C" }}
+        style={{ accentColor: "#3F6FEA" }}
       />
     </div>
   );

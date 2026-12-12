@@ -18,13 +18,13 @@ function statusBadge(goal) {
   if (goal.achieved) return { text: "Achieved", className: "bg-emerald-50 text-emerald-700" };
   if (goal.on_track === true) return { text: "On Track", className: "bg-emerald-50 text-emerald-700" };
   if (goal.on_track === false) return { text: "Off Track", className: "bg-red-50 text-red-700" };
-  return { text: "Not enough data to project", className: "bg-cream-100 text-ink-500" };
+  return { text: "Not enough data to project", className: "bg-surface-100 text-ink-500" };
 }
 
 function ProgressBar({ pct, achieved, onTrack }) {
   const color = achieved || onTrack ? "bg-emerald-500" : onTrack === false ? "bg-red-500" : "bg-amber-500";
   return (
-    <div className="h-2 w-full rounded-full bg-cream-100">
+    <div className="h-2 w-full rounded-full bg-surface-100">
       <div className={`h-2 rounded-full ${color}`} style={{ width: `${Math.max(4, pct)}%` }} />
     </div>
   );

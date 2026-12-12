@@ -46,7 +46,7 @@ function runwayForecastDataset(points) {
       {
         label: "Break-even",
         data: points.map(() => 0),
-        borderColor: "#948A78",
+        borderColor: CHART_COLORS.slate,
         borderDash: [4, 4],
         pointRadius: 0,
         fill: false,
@@ -71,7 +71,7 @@ function pieDataset(obj) {
     datasets: [
       {
         data: Object.values(obj),
-        backgroundColor: [CHART_COLORS.brand, CHART_COLORS.green, CHART_COLORS.amber, CHART_COLORS.red],
+        backgroundColor: [CHART_COLORS.brand, CHART_COLORS.orange, CHART_COLORS.green, CHART_COLORS.red],
         borderWidth: 0,
       },
     ],
@@ -181,11 +181,11 @@ export default function Dashboard() {
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <StatCard label="Revenue" value={money(data.cards.revenue)} />
-            <StatCard label="Profit" value={money(data.cards.profit)} accent={data.cards.profit >= 0 ? "text-emerald-600" : "text-red-600"} />
-            <StatCard label="Expenses" value={money(data.cards.expenses)} />
-            <StatCard label="Cash Flow" value={money(data.cards.cash_flow)} />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <StatCard label="Revenue" value={money(data.cards.revenue)} trend={data.charts.revenue_trend.map((p) => p.value)} />
+            <StatCard label="Profit" value={money(data.cards.profit)} accent={data.cards.profit >= 0 ? "text-emerald-600" : "text-red-600"} trend={data.charts.profit_trend.map((p) => p.value)} />
+            <StatCard label="Expenses" value={money(data.cards.expenses)} trend={data.charts.expense_trend.map((p) => p.value)} upIsGood={false} />
+            <StatCard label="Cash Flow" value={money(data.cards.cash_flow)} trend={data.charts.cash_flow_trend.map((p) => p.value)} />
             <StatCard label="Health Score" value={data.cards.health_score ?? "Not analyzed"} />
             <StatCard
               label="Risk Level"
@@ -295,7 +295,7 @@ export default function Dashboard() {
               <p className="mb-3 text-sm font-medium text-ink-700">Expense Trend</p>
               <div className="h-48">
                 {hasValues(data.charts.expense_trend) ? (
-                  <Line data={trendDataset(data.charts.expense_trend, "Expenses", CHART_COLORS.amber)} options={lineOptions} />
+                  <Line data={trendDataset(data.charts.expense_trend, "Expenses", CHART_COLORS.orange)} options={lineOptions} />
                 ) : (
                   <NoChartData what="expense" />
                 )}
@@ -305,7 +305,7 @@ export default function Dashboard() {
               <p className="mb-3 text-sm font-medium text-ink-700">Cash Flow Trend</p>
               <div className="h-48">
                 {hasValues(data.charts.cash_flow_trend) ? (
-                  <Line data={trendDataset(data.charts.cash_flow_trend, "Cash Balance", CHART_COLORS.slate)} options={lineOptions} />
+                  <Line data={trendDataset(data.charts.cash_flow_trend, "Cash Balance", CHART_COLORS.brand)} options={lineOptions} />
                 ) : (
                   <NoChartData what="cash balance" />
                 )}

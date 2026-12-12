@@ -16,7 +16,7 @@ const METRIC_LABELS = {
 function PercentileBar({ percentile }) {
   const color = percentile >= 60 ? "bg-emerald-500" : percentile >= 35 ? "bg-amber-500" : "bg-red-500";
   return (
-    <div className="h-2 w-full rounded-full bg-cream-100">
+    <div className="h-2 w-full rounded-full bg-surface-100">
       <div className={`h-2 rounded-full ${color}`} style={{ width: `${Math.max(4, percentile)}%` }} />
     </div>
   );
