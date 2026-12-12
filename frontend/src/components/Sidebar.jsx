@@ -3,6 +3,7 @@ import { NavLink } from "react-router-dom";
 import {
   Building2, Compass, FileText, FlaskConical, LayoutDashboard, Lightbulb, LineChart, Settings, Target, TrendingUp, Upload,
 } from "lucide-react";
+import Logo from "./Logo";
 
 const NAV_SECTIONS = [
   {
@@ -36,11 +37,8 @@ const NAV_SECTIONS = [
 function SidebarContent({ onNavigate }) {
   return (
     <>
-      <div className="mb-6 flex items-center gap-2.5 px-2">
-        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-500 font-display text-sm font-bold text-white shadow-lg shadow-brand-500/40">
-          A
-        </span>
-        <p className="font-display text-lg font-bold text-white">AIBHA</p>
+      <div className="mb-6 px-2">
+        <Logo className="text-white" />
       </div>
       <nav className="flex flex-1 flex-col gap-5 overflow-y-auto">
         {NAV_SECTIONS.map((section) => (

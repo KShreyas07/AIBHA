@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import Logo from "../components/Logo";
 import { useAuth } from "../context/AuthContext";
 
 export default function Login() {
@@ -24,7 +25,7 @@ export default function Login() {
     <div className="hero-bg flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-sm">
         <div className="mb-6 text-center">
-          <Link to="/" className="font-display text-lg font-bold text-white">AIBHA</Link>
+          <Link to="/" aria-label="AIBHA home" className="inline-flex"><Logo className="text-white" markClassName="h-9 w-9" /></Link>
           <h1 className="mt-2 font-display text-2xl font-bold text-white">Welcome back</h1>
           <p className="text-sm text-white/60">Sign in to your Business Health Analyzer account</p>
         </div>

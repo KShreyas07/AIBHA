@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import Logo from "../components/Logo";
 import { BarChart3, Compass, FlaskConical, Gauge, Lightbulb, MessageCircle, Target, TrendingUp, Wallet } from "lucide-react";
 
 const FEATURES = [
@@ -39,7 +40,7 @@ export default function Landing() {
       <div className="hero-bg overflow-hidden pb-24">
         <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-6">
           <div className="flex items-center gap-2">
-            <span className="rounded-xl bg-white px-3 py-1.5 font-display text-sm font-bold text-brand-600">AIBHA</span>
+            <Link to="/" aria-label="AIBHA home" className="mr-2"><Logo className="text-white" /></Link>
             <nav className="hidden items-center gap-1 rounded-xl border border-white/10 bg-white/5 p-1 backdrop-blur sm:flex">
               <a href="#features" className="rounded-lg px-3 py-1 text-sm text-white/80 transition hover:bg-white/10 hover:text-white">Features</a>
               <a href="#numbers" className="rounded-lg px-3 py-1 text-sm text-white/80 transition hover:bg-white/10 hover:text-white">Why AIBHA</a>
