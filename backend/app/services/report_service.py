@@ -45,7 +45,8 @@ def generate_report(db: Session, company: Company) -> Report:
     )
 
     buffer = io.BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=A4, topMargin=2 * cm, bottomMargin=2 * cm)
+    doc = SimpleDocTemplate(buffer, pagesize=A4, topMargin=2 * cm, bottomMargin=2 * cm,
+                            title=f"BizPulse Health Report — {company.name}", author="BizPulse")
     styles = getSampleStyleSheet()
     story = []
 

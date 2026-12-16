@@ -29,7 +29,7 @@ def download_report(report_id: uuid.UUID, company: Company = Depends(get_owned_c
     report = db.get(Report, report_id)
     if not report or str(report.company_id) != str(company.id):
         raise HTTPException(status_code=404, detail="Report not found")
-    filename = f"{company.name}_health_report.pdf"
+    filename = f"BizPulse_{company.name}_health_report.pdf"
     if report.content is not None:
         return Response(report.content, media_type="application/pdf",
                         headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"})

@@ -127,9 +127,12 @@ def test_report_covers_runway_goals_and_briefing(client, auth_headers, seed):
     client.post(f"/api/goals/{cid}", headers=auth_headers,
                 json={"label": "R&D budget <review>", "metric": "revenue", "target_value": 20000, "target_date": FUTURE})
     rid = client.post(f"/api/report/{cid}", headers=auth_headers).json()["report_id"]
-    pdf = client.get(f"/api/report/{cid}/{rid}/download", headers=auth_headers).content
-    with pdfplumber.open(io.BytesIO(pdf)) as doc:
+    resp = client.get(f"/api/report/{cid}/{rid}/download", headers=auth_headers)
+    with pdfplumber.open(io.BytesIO(resp.content)) as doc:
         text = "\n".join(page.extract_text() or "" for page in doc.pages)
+        title = doc.metadata["Title"]
+    for shown in (text, title, resp.headers["content-disposition"]):  # the product's current name everywhere
+        assert "BizPulse" in shown and "AIBHA" not in shown
     for section in ("Cash Runway", "Goals", "AI Briefing", "R&D budget <review>"):
         assert section in text, section
 

@@ -37,7 +37,7 @@ export default function Reports() {
     const url = window.URL.createObjectURL(new Blob([response.data], { type: "application/pdf" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${selectedCompany?.name || "company"}_health_report.pdf`;
+    link.download = `BizPulse_${selectedCompany?.name || "company"}_health_report.pdf`;
     document.body.appendChild(link);
     link.click();
     link.remove();
