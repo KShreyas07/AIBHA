@@ -40,10 +40,10 @@ export default function Landing() {
       <div className="hero-bg overflow-hidden pb-24">
         <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-6">
           <div className="flex items-center gap-2">
-            <Link to="/" aria-label="AIBHA home" className="mr-2"><Logo className="text-white" /></Link>
+            <Link to="/" aria-label="BizPulse home" className="mr-2"><Logo className="text-white" /></Link>
             <nav className="hidden items-center gap-1 rounded-xl border border-white/10 bg-white/5 p-1 backdrop-blur sm:flex">
               <a href="#features" className="rounded-lg px-3 py-1 text-sm text-white/80 transition hover:bg-white/10 hover:text-white">Features</a>
-              <a href="#numbers" className="rounded-lg px-3 py-1 text-sm text-white/80 transition hover:bg-white/10 hover:text-white">Why AIBHA</a>
+              <a href="#numbers" className="rounded-lg px-3 py-1 text-sm text-white/80 transition hover:bg-white/10 hover:text-white">Why BizPulse</a>
             </nav>
           </div>
           <div className="flex items-center gap-4">

@@ -152,7 +152,7 @@ export default function Settings() {
           <h2 className="mb-3 font-semibold text-ink-900">AI Answers</h2>
           <p className="text-sm text-ink-500">
             When this installation has an OpenAI connection, recommendations, the AI CFO and the AI Briefing are written by
-            AI. Without one, they come from AIBHA's built-in rules, so every feature keeps working.
+            AI. Without one, they come from BizPulse's built-in rules, so every feature keeps working.
           </p>
         </div>
       </div>

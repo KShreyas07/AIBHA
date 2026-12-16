@@ -21,7 +21,7 @@ export default function AppLayout({ children }) {
           {loadError ? (
             <div className="card max-w-md">
               <p className="text-sm text-ink-700">
-                Couldn't reach AIBHA's server. It may still be starting up, which can take up to a minute.
+                Couldn't reach BizPulse's server. It may still be starting up, which can take up to a minute.
               </p>
               <button className="btn-primary mt-3" onClick={refreshCompanies} disabled={loading}>
                 {loading ? "Retrying…" : "Retry"}

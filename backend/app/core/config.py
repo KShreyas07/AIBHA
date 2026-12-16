@@ -9,7 +9,7 @@ PLACEHOLDER_SECRETS = {"insecure-dev-secret-change-me", "change-this-to-a-random
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-    APP_NAME: str = "AIBHA"
+    APP_NAME: str = "BizPulse"
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
 

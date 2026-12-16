@@ -1,4 +1,4 @@
-// AIBHA mark: a heartbeat (business health) that climbs into a rising trend (growth).
+// BizPulse mark: a heartbeat (business health) that climbs into a rising trend (growth).
 // Keep in sync with public/favicon.svg.
 export function LogoMark({ className = "h-8 w-8" }) {
   return (
@@ -27,7 +27,7 @@ export default function Logo({ className = "", markClassName }) {
   return (
     <span className={`inline-flex items-center gap-2.5 font-display text-lg font-bold ${className}`}>
       <LogoMark className={markClassName} />
-      AIBHA
+      BizPulse
     </span>
   );
 }
